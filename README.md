@@ -19,7 +19,9 @@ Cette intégration personnalisée pour Home Assistant permet aux utilisateurs de
 - **Intervalle de mise à jour configurable** : Offre la possibilité de définir la fréquence de mise à jour des données.
 - **Données officielles** : Utilise l'API officielle du ministère de l'Éducation française pour des informations précises et à jour.
 - **Attributs détaillés** : Fournit des informations supplémentaires telles que les dates de début et de fin des vacances.
-- **Ajout calendrier** : Vous avez la possibilité d'ajouter un calendrier (Ne s'affiche qu'à l'approche des vacances)
+- **Durée des vacances** : attribut `duration_days` sur les capteurs (nombre total de jours de la période affichée).
+- **Capteur « Jours avant prochaines vacances »** : calculé à partir des attributs `start_date` / `end_date` (aucune requête supplémentaire), rafraîchi à 23:30:05 (à partir de cette heure, le lendemain compte comme « aujourd'hui »). Vaut 0 pendant les vacances. Attributs : `start_date`, `end_date`, `description`, `location`, `zone`, `année_scolaire`.
+- **Ajout calendrier** : Vous avez la possibilité d'ajouter un calendrier contenant les vacances en cours ou, à défaut, les prochaines
 - **Ajout capteur** : Vacances Scolaires Aujourd’Hui et Demain
   
 ## Installation

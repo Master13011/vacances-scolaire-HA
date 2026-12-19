@@ -74,6 +74,9 @@
           },
           "en_vacances": {
             "name": "On vacation"
+          },
+          "duration_days": {
+            "name": "Holidays duration (days)"
           }
         }
       }

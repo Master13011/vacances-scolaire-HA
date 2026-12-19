@@ -150,7 +150,7 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         )
 
         today = datetime.now(ZoneInfo("UTC")).replace(
-            hour=0, minute=0, second=0, microsecond=0
+            hour=23, minute=30, second=0, microsecond=0
         )
         on_vacation = start_date_raw <= today <= end_date_raw
 

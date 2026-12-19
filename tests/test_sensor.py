@@ -13,7 +13,9 @@ from custom_components.vacances_scolaires.entity import get_entry_target
 from custom_components.vacances_scolaires.sensor import (
     VacancesScolairesAujourdHuiSensor,
     VacancesScolairesDemainSensor,
+    VacancesScolairesJoursAvantProchainesSensor,
     VacancesScolairesSensor,
+    get_duration_days,
 )
 
 from .common import make_entry, make_zone_entry
@@ -120,6 +122,7 @@ def test_main_sensor_state_and_attributes():
         "zone": "Zone C",
         "année_scolaire": "2026-2027",
         "en_vacances": True,
+        "duration_days": 7,
     }
 
 
@@ -221,7 +224,7 @@ def test_day_sensors_are_unknown_when_dates_are_unusable(start, end):
 # --- midnight refresh ----------------------------------------------------------
 
 
-async def test_day_sensors_register_a_refresh_just_after_midnight(
+async def test_day_sensors_register_a_refresh_at_23_30_05(
     hass: HomeAssistant,
 ) -> None:
     sensor = VacancesScolairesAujourdHuiSensor(_coordinator(make_entry(), DATA))
@@ -234,7 +237,7 @@ async def test_day_sensors_register_a_refresh_just_after_midnight(
 
     track.assert_called_once()
     assert track.call_args.args[0] is hass
-    assert track.call_args.kwargs == {"hour": 0, "minute": 0, "second": 5}
+    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
     assert track.call_args.args[1] == sensor._handle_midnight_update
 
 
@@ -245,3 +248,127 @@ async def test_midnight_refresh_rewrites_the_state() -> None:
         sensor._handle_midnight_update(MagicMock())
 
     write.assert_called_once()
+
+
+# --- duration_days -------------------------------------------------------------
+
+
+def test_duration_days_is_the_total_length_of_the_period():
+    data = {
+        "start_date": "16 octobre 2026 à 22:00:00 UTC",
+        "end_date": "01 novembre 2026 à 23:00:00 UTC",
+    }
+    assert get_duration_days(data) == 16
+
+
+def test_duration_days_is_none_without_dates():
+    assert get_duration_days({}) is None
+
+
+def test_all_vacances_sensors_expose_duration_days():
+    coordinator = _coordinator(make_entry(), DATA)
+    for sensor in (
+        VacancesScolairesSensor(coordinator),
+        VacancesScolairesAujourdHuiSensor(coordinator),
+        VacancesScolairesDemainSensor(coordinator),
+    ):
+        assert sensor.extra_state_attributes["duration_days"] == 7
+
+
+# --- days before the next holidays -----------------------------------------------
+
+# Toussaint 2026 (Paris) : du 17 octobre au 2 novembre (reprise)
+NEXT = {
+    **DATA,
+    "start_date": "16 octobre 2026 à 22:00:00 UTC",
+    "end_date": "01 novembre 2026 à 23:00:00 UTC",
+    "on_vacation": False,
+}
+
+
+def _days(data=NEXT):
+    return VacancesScolairesJoursAvantProchainesSensor(_coordinator(make_entry(), data))
+
+
+@freeze_time("2026-10-10 12:00:00")
+def test_days_until_next_holidays():
+    assert _days().native_value == 7
+
+
+@freeze_time("2026-10-10 21:29:00")  # 23:29 à Paris : toujours le 10
+def test_days_until_next_before_the_switch_time():
+    assert _days().native_value == 7
+
+
+@freeze_time("2026-10-10 21:31:00")  # 23:31 à Paris : le 11 compte déjà
+def test_days_until_next_after_the_switch_time():
+    assert _days().native_value == 6
+
+
+@freeze_time("2026-10-15 21:31:00")  # 23:31 le 15 : le 16 compte déjà
+def test_days_until_next_the_evening_before():
+    assert _days().native_value == 1
+
+
+@freeze_time("2026-10-16 21:31:00")  # 23:31 le 16 : le 17 compte déjà = début
+def test_days_until_next_is_zero_the_evening_before_the_start():
+    assert _days().native_value == 0
+
+
+@freeze_time("2026-10-25 12:00:00")
+def test_days_until_next_is_zero_during_the_holidays():
+    assert _days().native_value == 0
+
+
+@freeze_time("2026-10-17 00:30:00")  # 02:30 à Paris, 1er jour des vacances
+def test_days_until_next_is_zero_on_the_first_day():
+    assert _days().native_value == 0
+
+
+@freeze_time("2026-11-01 21:00:00")  # 22:00 le 1er : dernier jour des vacances
+def test_days_until_next_is_zero_on_the_last_day():
+    assert _days().native_value == 0
+
+
+@freeze_time("2026-11-02 12:00:00")  # jour de reprise, données pas encore rafraîchies
+def test_days_until_next_is_none_when_the_period_is_over():
+    assert _days().native_value is None
+
+
+def test_days_until_next_is_none_without_data():
+    assert _days({}).native_value is None
+
+
+def test_days_sensor_metadata():
+    sensor = _days()
+    assert sensor.unique_id.endswith("_days_until_next")
+    assert sensor.name == "Jours avant prochaines vacances Paris"
+    assert sensor.native_unit_of_measurement == "d"
+
+
+async def test_days_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
+    sensor = _days()
+    sensor.hass = hass
+
+    with patch(
+        "custom_components.vacances_scolaires.sensor.async_track_time_change"
+    ) as track:
+        await sensor.async_added_to_hass()
+
+    track.assert_called_once()
+    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
+
+
+def test_days_sensor_attributes():
+    assert _days().extra_state_attributes == {
+        "start_date": "16 octobre 2026 à 22:00:00 UTC",
+        "end_date": "01 novembre 2026 à 23:00:00 UTC",
+        "description": "Vacances de la Toussaint",
+        "location": "Paris",
+        "zone": "Zone C",
+        "année_scolaire": "2026-2027",
+    }
+
+
+def test_days_sensor_attributes_without_data():
+    assert _days({}).extra_state_attributes == {}

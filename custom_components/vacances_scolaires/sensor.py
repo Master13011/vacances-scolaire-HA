@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
@@ -13,16 +15,21 @@ from homeassistant.helpers.event import async_track_time_change
 from .const import (
     ATTR_ANNEE_SCOLAIRE,
     ATTR_DESCRIPTION,
+    ATTR_DURATION_DAYS,
     ATTR_END_DATE,
     ATTR_EN_VACANCES,
     ATTR_LOCATION,
     ATTR_START_DATE,
     ATTR_ZONE,
+    DAYS_SENSOR_HOUR,
+    DAYS_SENSOR_MINUTE,
+    DAYS_SENSOR_SECOND,
     DOMAIN,
 )
 from .coordinator import (
     VacancesScolairesConfigEntry,
     VacancesScolairesDataUpdateCoordinator,
+    get_timezone,
 )
 from .entity import VacancesScolairesEntity, get_entry_target
 
@@ -39,6 +46,7 @@ async def async_setup_entry(
             VacancesScolairesSensor(coordinator),
             VacancesScolairesAujourdHuiSensor(coordinator),
             VacancesScolairesDemainSensor(coordinator),
+            VacancesScolairesJoursAvantProchainesSensor(coordinator),
         ]
     )
 
@@ -67,6 +75,38 @@ def convert_to_iso_format(date_str: str) -> str:
     day, month_str, year, _, time_str, _ = parts
     month = mois.get(month_str.lower(), "01")
     return f"{year}-{month}-{day}T{time_str}"
+
+
+def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
+    """Return (start, end) in UTC from the ``start_date``/``end_date`` attributes."""
+    start_str = data.get("start_date")
+    end_str = data.get("end_date")
+    if not isinstance(start_str, str) or not isinstance(end_str, str):
+        return None
+    try:
+        start = datetime.fromisoformat(convert_to_iso_format(start_str))
+        end = datetime.fromisoformat(convert_to_iso_format(end_str))
+    except ValueError:
+        return None
+    return start.replace(tzinfo=UTC), end.replace(tzinfo=UTC)
+
+
+def get_duration_days(data: dict[str, Any]) -> int | None:
+    """Total number of days of the period (from the start/end attributes)."""
+    period = parse_period(data)
+    if period is None:
+        return None
+    start, end = period
+    # round(): the start and end can differ by one hour (summer/winter time)
+    return round((end - start).total_seconds() / 86400)
+
+
+def get_data_timezone(data: dict[str, Any]) -> str:
+    """Timezone of the location (or of the zone for overseas zones)."""
+    tz_name = get_timezone(data.get("location") or "")
+    if tz_name == "Europe/Paris":
+        tz_name = get_timezone(data.get("zone") or "")
+    return tz_name
 
 
 class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
@@ -101,6 +141,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
             ATTR_ZONE: data.get("zone"),
             ATTR_ANNEE_SCOLAIRE: data.get("annee_scolaire"),
             ATTR_EN_VACANCES: data.get("on_vacation"),
+            ATTR_DURATION_DAYS: get_duration_days(data),
         }
 
 
@@ -121,22 +162,22 @@ class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
     _day_offset = 0
 
     async def async_added_to_hass(self) -> None:
-        """Register midnight update callback."""
+        """Register the daily update callback."""
         await super().async_added_to_hass()
 
         self.async_on_remove(
             async_track_time_change(
                 self.hass,
                 self._handle_midnight_update,
-                hour=0,
-                minute=0,
-                second=5,
+                hour=DAYS_SENSOR_HOUR,
+                minute=DAYS_SENSOR_MINUTE,
+                second=DAYS_SENSOR_SECOND,
             )
         )
 
     @callback
     def _handle_midnight_update(self, now: datetime) -> None:
-        """Force state refresh at midnight."""
+        """Force state refresh at the configured time."""
         self.async_write_ha_state()
 
     @property
@@ -172,3 +213,75 @@ class VacancesScolairesDemainSensor(VacancesScolairesDaySensor):
     _unique_id_suffix = "_tomorrow"
     _name_prefix = "Demain"
     _attr_icon = "mdi:calendar-arrow-right"
+
+
+class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
+    """Number of days before the next school holidays.
+
+    Computed from the ``start_date`` / ``end_date`` attributes only (no extra
+    API request). From 23:30:05 (local time) the next day counts as "today".
+    The state is 0 while on holidays.
+    """
+
+    _unique_id_suffix = "_days_until_next"
+    _name_prefix = "Jours avant prochaines vacances"
+    _attr_icon = "mdi:calendar-clock"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.DAYS
+
+    async def async_added_to_hass(self) -> None:
+        """Register the daily refresh."""
+        await super().async_added_to_hass()
+
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass,
+                self._handle_daily_update,
+                hour=DAYS_SENSOR_HOUR,
+                minute=DAYS_SENSOR_MINUTE,
+                second=DAYS_SENSOR_SECOND,
+            )
+        )
+
+    @callback
+    def _handle_daily_update(self, now: datetime) -> None:
+        """Force state refresh at the configured time."""
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> int | None:
+        """Days before the holidays; 0 while on holidays; None if unknown."""
+        if not self.coordinator.data:
+            return None
+        period = parse_period(self.coordinator.data)
+        if period is None:
+            return None
+
+        tz = ZoneInfo(get_data_timezone(self.coordinator.data))
+        now = datetime.now(tz)
+        today = now.date()
+        if now.time() >= time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND):
+            today += timedelta(days=1)
+
+        start = period[0].astimezone(tz).date()
+        end = period[1].astimezone(tz).date()  # jour de la reprise
+        if start > today:
+            return (start - today).days
+        if today < end:
+            return 0  # en période de vacances
+        return None  # période terminée, en attente du rafraîchissement
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Attributes of the record the countdown is based on."""
+        if not self.coordinator.data:
+            return {}
+        data = self.coordinator.data
+        return {
+            ATTR_START_DATE: data.get("start_date"),
+            ATTR_END_DATE: data.get("end_date"),
+            ATTR_DESCRIPTION: data.get("description"),
+            ATTR_LOCATION: data.get("location"),
+            ATTR_ZONE: data.get("zone"),
+            ATTR_ANNEE_SCOLAIRE: data.get("annee_scolaire"),
+        }

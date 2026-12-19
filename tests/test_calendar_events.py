@@ -76,8 +76,11 @@ def test_event_during_the_holidays():
     assert event.end.tzinfo == ZoneInfo("Europe/Paris")
 
 
-def test_no_event_outside_the_holidays():
-    assert _calendar(on_vacation=False).event is None
+def test_event_is_the_next_holidays_when_working():
+    """Outside the holidays, the event is the next period (from the attributes)."""
+    event = _calendar(on_vacation=False).event
+    assert event is not None
+    assert event.summary == "Vacances de la Toussaint"
 
 
 @pytest.mark.parametrize(
@@ -139,7 +142,7 @@ async def test_get_events_when_not_on_vacation(hass: HomeAssistant) -> None:
     events = await _calendar(on_vacation=False).async_get_events(
         hass, _utc(2026, 11, 10), _utc(2026, 11, 11)
     )
-    assert events == []
+    assert [event.summary for event in events] == ["Vacances de la Toussaint"]
 
 
 # --- read only ---------------------------------------------------------------
