@@ -62,7 +62,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         """Return the next upcoming event."""
-        if self.coordinator.data["on_vacation"]:
+        if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
             end_date_str = self.coordinator.data["end_date"]
             location = self.coordinator.data[
@@ -92,7 +92,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
     ) -> list[CalendarEvent]:
         """Get all events in a specific time frame."""
         events = []
-        if self.coordinator.data["on_vacation"]:
+        if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
             end_date_str = self.coordinator.data["end_date"]
             location = self.coordinator.data[

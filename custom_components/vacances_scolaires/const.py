@@ -29,6 +29,14 @@ ATTR_LOCATION = "location"
 ATTR_ZONE = "zone"
 ATTR_ANNEE_SCOLAIRE = "année_scolaire"
 ATTR_EN_VACANCES = "en_vacances"
+ATTR_DURATION_DAYS = "duration_days"
+
+# Heure (locale) à laquelle le capteur « jours avant prochaines vacances » est
+# rafraîchi ; à partir de cette heure, c'est le lendemain qui est pris comme
+# « aujourd'hui » pour le calcul.
+DAYS_SENSOR_HOUR = 23
+DAYS_SENSOR_MINUTE = 30
+DAYS_SENSOR_SECOND = 5
 
 ZONE_OPTIONS = [
     "Zone A",
