@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -91,14 +91,37 @@ def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
     return start.replace(tzinfo=UTC), end.replace(tzinfo=UTC)
 
 
-def get_duration_days(data: dict[str, Any]) -> int | None:
-    """Total number of days of the period (from the start/end attributes)."""
+def get_reference_date(tz: ZoneInfo) -> date:
+    """Return the day used as "today" by the sensors' calculations.
+
+    From the refresh time (23:30:05 local time) the next day counts as "today".
+    """
+    now = datetime.now(tz)
+    today = now.date()
+    if now.time() >= time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND):
+        today += timedelta(days=1)
+    return today
+
+
+def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
+    """Days of the period left from the checked day, up to the return to school.
+
+    The checked day is today + ``day_offset`` (0 for today, 1 for tomorrow) and
+    counts in the result (from 23:30:05, the next day counts as "today"). Before the start of the holidays, this is the total
+    length of the period. Computed from the start/end attributes only.
+    """
     period = parse_period(data)
     if period is None:
         return None
-    start, end = period
-    # round(): the start and end can differ by one hour (summer/winter time)
-    return round((end - start).total_seconds() / 86400)
+
+    tz = ZoneInfo(get_data_timezone(data))
+    target = get_reference_date(tz) + timedelta(days=day_offset)
+    start = period[0].astimezone(tz).date()
+    end = period[1].astimezone(tz).date()  # day of the return to school
+
+    if target < start:
+        return (end - start).days
+    return max((end - target).days, 0)
 
 
 def get_data_timezone(data: dict[str, Any]) -> str:
@@ -119,6 +142,8 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
     # prepended by Home Assistant, which gives the historical names:
     # "Vacances Scolaires Paris", "Vacances Scolaires Aujourd'hui Paris"...
     _name_prefix = ""
+    # Day checked by the sensor, relative to today (0 = today, 1 = tomorrow).
+    _day_offset = 0
 
     def __init__(self, coordinator: VacancesScolairesDataUpdateCoordinator) -> None:
         config_type, target = get_entry_target(coordinator.config_entry)
@@ -141,7 +166,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
             ATTR_ZONE: data.get("zone"),
             ATTR_ANNEE_SCOLAIRE: data.get("annee_scolaire"),
             ATTR_EN_VACANCES: data.get("on_vacation"),
-            ATTR_DURATION_DAYS: get_duration_days(data),
+            ATTR_DURATION_DAYS: get_remaining_days(data, self._day_offset),
         }
 
 
@@ -258,10 +283,7 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
             return None
 
         tz = ZoneInfo(get_data_timezone(self.coordinator.data))
-        now = datetime.now(tz)
-        today = now.date()
-        if now.time() >= time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND):
-            today += timedelta(days=1)
+        today = get_reference_date(tz)
 
         start = period[0].astimezone(tz).date()
         end = period[1].astimezone(tz).date()  # jour de la reprise

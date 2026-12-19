@@ -15,7 +15,7 @@ from custom_components.vacances_scolaires.sensor import (
     VacancesScolairesDemainSensor,
     VacancesScolairesJoursAvantProchainesSensor,
     VacancesScolairesSensor,
-    get_duration_days,
+    get_remaining_days,
 )
 
 from .common import make_entry, make_zone_entry
@@ -110,6 +110,7 @@ def test_sensors_share_the_device_and_attribution():
 # --- main sensor -------------------------------------------------------------
 
 
+@freeze_time("2026-11-10 12:00:00")
 def test_main_sensor_state_and_attributes():
     sensor = VacancesScolairesSensor(_coordinator(make_entry(), DATA))
 
@@ -122,7 +123,7 @@ def test_main_sensor_state_and_attributes():
         "zone": "Zone C",
         "année_scolaire": "2026-2027",
         "en_vacances": True,
-        "duration_days": 7,
+        "duration_days": 4,
     }
 
 
@@ -250,29 +251,77 @@ async def test_midnight_refresh_rewrites_the_state() -> None:
     write.assert_called_once()
 
 
-# --- duration_days -------------------------------------------------------------
+# --- duration_days (jours restants depuis le jour testé) --------------------------
+
+# Noël 2026 (Nice) : du 19 décembre au 3 janvier inclus (reprise le 4)
+NOEL = {
+    "start_date": "18 décembre 2026 à 23:00:00 UTC",
+    "end_date": "03 janvier 2027 à 23:00:00 UTC",
+    "location": "Nice",
+    "zone": "Zone B",
+}
 
 
-def test_duration_days_is_the_total_length_of_the_period():
-    data = {
-        "start_date": "16 octobre 2026 à 22:00:00 UTC",
-        "end_date": "01 novembre 2026 à 23:00:00 UTC",
-    }
-    assert get_duration_days(data) == 16
+@freeze_time("2026-12-10 12:00:00")
+def test_remaining_days_before_the_holidays_is_the_total_length():
+    assert get_remaining_days(NOEL) == 16
+    assert get_remaining_days(NOEL, 1) == 16
 
 
-def test_duration_days_is_none_without_dates():
-    assert get_duration_days({}) is None
+@freeze_time("2026-12-18 12:00:00")  # veille du début : demain = 1er jour
+def test_remaining_days_tomorrow_on_the_first_day():
+    assert get_remaining_days(NOEL, 0) == 16
+    assert get_remaining_days(NOEL, 1) == 16
 
 
-def test_all_vacances_sensors_expose_duration_days():
+@freeze_time("2026-12-19 12:00:00")  # 1er jour : demain a un jour de moins
+def test_remaining_days_tomorrow_has_one_day_less():
+    assert get_remaining_days(NOEL, 0) == 16
+    assert get_remaining_days(NOEL, 1) == 15
+
+
+@freeze_time("2027-01-02 12:00:00")
+def test_remaining_days_at_the_end():
+    assert get_remaining_days(NOEL, 0) == 2
+    assert get_remaining_days(NOEL, 1) == 1
+
+
+@freeze_time("2027-01-03 12:00:00")  # dernier jour
+def test_remaining_days_on_the_last_day():
+    assert get_remaining_days(NOEL, 0) == 1
+    assert get_remaining_days(NOEL, 1) == 0
+
+
+@freeze_time("2026-12-19 22:29:00")  # 23:29 à Paris : toujours le 19
+def test_remaining_days_before_the_switch_time():
+    assert get_remaining_days(NOEL, 0) == 16
+    assert get_remaining_days(NOEL, 1) == 15
+
+
+@freeze_time("2026-12-19 22:31:00")  # 23:31 à Paris : le 20 compte déjà
+def test_remaining_days_after_the_switch_time():
+    assert get_remaining_days(NOEL, 0) == 15
+    assert get_remaining_days(NOEL, 1) == 14
+
+
+@freeze_time("2027-01-10 12:00:00")
+def test_remaining_days_is_zero_after_the_holidays():
+    assert get_remaining_days(NOEL) == 0
+
+
+def test_remaining_days_is_none_without_dates():
+    assert get_remaining_days({}) is None
+
+
+@freeze_time("2026-11-10 12:00:00")
+def test_demain_has_one_day_less_than_aujourdhui():
     coordinator = _coordinator(make_entry(), DATA)
-    for sensor in (
-        VacancesScolairesSensor(coordinator),
-        VacancesScolairesAujourdHuiSensor(coordinator),
-        VacancesScolairesDemainSensor(coordinator),
+    for sensor, expected in (
+        (VacancesScolairesSensor(coordinator), 4),
+        (VacancesScolairesAujourdHuiSensor(coordinator), 4),
+        (VacancesScolairesDemainSensor(coordinator), 3),
     ):
-        assert sensor.extra_state_attributes["duration_days"] == 7
+        assert sensor.extra_state_attributes["duration_days"] == expected
 
 
 # --- days before the next holidays -----------------------------------------------
