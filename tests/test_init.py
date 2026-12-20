@@ -69,7 +69,7 @@ async def test_only_sensors_are_created_without_calendar(hass: HomeAssistant) ->
     entry = make_entry()
     await _setup(hass, entry, [make_record()])
     assert not hass.states.async_entity_ids("calendar")
-    assert len(hass.states.async_entity_ids("sensor")) == 3
+    assert len(hass.states.async_entity_ids("sensor")) == 4
 
 
 # --- request ---------------------------------------------------------------
