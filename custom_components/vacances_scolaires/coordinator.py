@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 import logging
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -23,6 +23,9 @@ from .const import (
     CONF_ZONE,
     CONFIG_TYPE_LOCATION,
     CONFIG_TYPE_ZONE,
+    DAYS_SENSOR_HOUR,
+    DAYS_SENSOR_MINUTE,
+    DAYS_SENSOR_SECOND,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
 )
@@ -83,6 +86,34 @@ def traduire_mois(date_str: str) -> str:
         date_str = date_str.replace(en, fr)
 
     return date_str
+
+
+def get_data_timezone(data: dict[str, Any]) -> str:
+    """Timezone of the location (or of the zone for overseas zones)."""
+    tz_name = get_timezone(data.get("location") or "")
+    if tz_name == "Europe/Paris":
+        tz_name = get_timezone(data.get("zone") or "")
+    return tz_name
+
+
+def get_reference_date(tz: ZoneInfo) -> date:
+    """Return the day used as "today" by the integration's calculations.
+
+    From the refresh time (23:30:05 local time) the next day counts as "today".
+    """
+    now = datetime.now(tz)
+    today = now.date()
+    if now.time() >= time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND):
+        today += timedelta(days=1)
+    return today
+
+
+def is_on_vacation(start: datetime, end: datetime, tz: ZoneInfo) -> bool:
+    """Return True if the reference day is in the holidays.
+
+    ``end`` is the day of the return to school, so it is not a holiday.
+    """
+    return start.astimezone(tz).date() <= get_reference_date(tz) < end.astimezone(tz).date()
 
 
 class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -149,10 +180,14 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             tzinfo=ZoneInfo("UTC")
         )
 
-        today = datetime.now(ZoneInfo("UTC")).replace(
-            hour=23, minute=30, second=0, microsecond=0
+        # Même règle que les capteurs : à partir de 23:30:05 (heure locale), le
+        # lendemain compte comme « aujourd'hui » ; la reprise n'est pas en vacances
+        tz = ZoneInfo(
+            get_data_timezone(
+                {"location": result.get("location"), "zone": result.get("zones")}
+            )
         )
-        on_vacation = start_date_raw <= today <= end_date_raw
+        on_vacation = is_on_vacation(start_date_raw, end_date_raw, tz)
 
         state = (
             f"{result['zones']} - Holidays"

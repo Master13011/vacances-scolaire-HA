@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -29,7 +29,9 @@ from .const import (
 from .coordinator import (
     VacancesScolairesConfigEntry,
     VacancesScolairesDataUpdateCoordinator,
-    get_timezone,
+    get_data_timezone,
+    get_reference_date,
+    is_on_vacation,
 )
 from .entity import VacancesScolairesEntity, get_entry_target
 
@@ -91,18 +93,6 @@ def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
     return start.replace(tzinfo=UTC), end.replace(tzinfo=UTC)
 
 
-def get_reference_date(tz: ZoneInfo) -> date:
-    """Return the day used as "today" by the sensors' calculations.
-
-    From the refresh time (23:30:05 local time) the next day counts as "today".
-    """
-    now = datetime.now(tz)
-    today = now.date()
-    if now.time() >= time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND):
-        today += timedelta(days=1)
-    return today
-
-
 def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
     """Days of the period left from the checked day, up to the return to school.
 
@@ -124,12 +114,17 @@ def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
     return max((end - target).days, 0)
 
 
-def get_data_timezone(data: dict[str, Any]) -> str:
-    """Timezone of the location (or of the zone for overseas zones)."""
-    tz_name = get_timezone(data.get("location") or "")
-    if tz_name == "Europe/Paris":
-        tz_name = get_timezone(data.get("zone") or "")
-    return tz_name
+def get_on_vacation(data: dict[str, Any]) -> bool | None:
+    """Return whether the reference day is in the holidays (live computation).
+
+    Computed from the start/end attributes, so it flips at the 23:30:05 refresh
+    and not only when the coordinator refreshes. Falls back on the value of the
+    coordinator when the dates cannot be read.
+    """
+    period = parse_period(data)
+    if period is None:
+        return data.get("on_vacation")
+    return is_on_vacation(*period, ZoneInfo(get_data_timezone(data)))
 
 
 class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
@@ -153,6 +148,25 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
         )
         self._attr_name = f"{self._name_prefix} {target}".strip()
 
+    async def async_added_to_hass(self) -> None:
+        """Register the daily update callback (23:30:05)."""
+        await super().async_added_to_hass()
+
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass,
+                self._handle_daily_update,
+                hour=DAYS_SENSOR_HOUR,
+                minute=DAYS_SENSOR_MINUTE,
+                second=DAYS_SENSOR_SECOND,
+            )
+        )
+
+    @callback
+    def _handle_daily_update(self, now: datetime) -> None:
+        """Force state refresh at the configured time."""
+        self.async_write_ha_state()
+
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         if not self.coordinator.data:
@@ -165,7 +179,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
             ATTR_LOCATION: data.get("location"),
             ATTR_ZONE: data.get("zone"),
             ATTR_ANNEE_SCOLAIRE: data.get("annee_scolaire"),
-            ATTR_EN_VACANCES: data.get("on_vacation"),
+            ATTR_EN_VACANCES: get_on_vacation(data),
             ATTR_DURATION_DAYS: get_remaining_days(data, self._day_offset),
         }
 
@@ -178,7 +192,14 @@ class VacancesScolairesSensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> str | None:
-        return self.coordinator.data.get("state") if self.coordinator.data else None
+        data = self.coordinator.data
+        if not data:
+            return None
+        on_vacation = get_on_vacation(data)
+        zone = data.get("zone")
+        if on_vacation is None or zone is None:
+            return data.get("state")
+        return f"{zone} - {'Holidays' if on_vacation else 'Work'}"
 
 
 class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
@@ -186,24 +207,8 @@ class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
 
     _day_offset = 0
 
-    async def async_added_to_hass(self) -> None:
-        """Register the daily update callback."""
-        await super().async_added_to_hass()
-
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass,
-                self._handle_midnight_update,
-                hour=DAYS_SENSOR_HOUR,
-                minute=DAYS_SENSOR_MINUTE,
-                second=DAYS_SENSOR_SECOND,
-            )
-        )
-
-    @callback
-    def _handle_midnight_update(self, now: datetime) -> None:
-        """Force state refresh at the configured time."""
-        self.async_write_ha_state()
+    # Alias historique du callback de rafraîchissement quotidien (hérité de la base)
+    _handle_midnight_update = VacancesScolairesSensorBase._handle_daily_update
 
     @property
     def native_value(self) -> str | None:
@@ -253,25 +258,6 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
     _attr_icon = "mdi:calendar-clock"
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.DAYS
-
-    async def async_added_to_hass(self) -> None:
-        """Register the daily refresh."""
-        await super().async_added_to_hass()
-
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass,
-                self._handle_daily_update,
-                hour=DAYS_SENSOR_HOUR,
-                minute=DAYS_SENSOR_MINUTE,
-                second=DAYS_SENSOR_SECOND,
-            )
-        )
-
-    @callback
-    def _handle_daily_update(self, now: datetime) -> None:
-        """Force state refresh at the configured time."""
-        self.async_write_ha_state()
 
     @property
     def native_value(self) -> int | None:

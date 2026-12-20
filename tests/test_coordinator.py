@@ -119,16 +119,18 @@ def test_other_locations_use_paris_time(location):
 @pytest.mark.parametrize(
     ("now", "on_vacation"),
     [
-        # `today` est toujours à 23:10 UTC : seule la date du jour compte.
-        # TOUSSAINT : du 8 novembre 00:00 UTC au 15 novembre 00:00 UTC.
-        ("2026-11-07 00:00:00", False),  # la veille du début
-        ("2026-11-07 23:59:59", False),  # 23:10 le 7 est avant le début
-        ("2026-11-08 00:00:00", True),  # premier jour
+        # TOUSSAINT : du 8 novembre 00:00 UTC au 15 novembre 00:00 UTC, soit du
+        # 8 (01:00 Paris) au 15 (01:00 Paris) = jour de la reprise.
+        # Le jour de référence passe au lendemain à partir de 23:30:05 (Paris).
+        ("2026-11-07 12:00:00", False),  # la veille, en journée
+        ("2026-11-07 22:29:00", False),  # 23:29 le 7 : le 7 compte encore
+        ("2026-11-07 22:31:00", True),  # 23:31 le 7 : le 8 compte déjà
+        ("2026-11-08 12:00:00", True),  # premier jour
         ("2026-11-12 15:30:00", True),
-        ("2026-11-14 23:59:59", True),  # dernier jour : 23:10 le 14 < fin
-        ("2026-11-15 00:00:00", False),  # 23:10 le 15 est après la fin (00:00)
-        ("2026-11-15 23:59:59", False),
-        ("2026-11-16 00:00:00", False),  # le lendemain de la fin
+        ("2026-11-14 12:00:00", True),  # dernier jour de vacances, en journée
+        ("2026-11-14 22:29:00", True),  # 23:29 le 14 : le 14 compte encore
+        ("2026-11-14 22:31:00", False),  # 23:31 le 14 : le 15 (reprise) compte
+        ("2026-11-15 12:00:00", False),  # jour de la reprise
     ],
 )
 async def test_on_vacation_boundaries(hass: HomeAssistant, now, on_vacation) -> None:
@@ -138,24 +140,31 @@ async def test_on_vacation_boundaries(hass: HomeAssistant, now, on_vacation) -> 
     assert data["on_vacation"] is on_vacation
     assert data["state"] == ("Zone C - Holidays" if on_vacation else "Zone C - Work")
 
+
 @pytest.mark.parametrize(
     ("now", "on_vacation"),
     [
-        # Toussaint avec les heures réelles de l'API (minuit à Paris = 22:00 UTC)
-        ("2026-10-16 23:59:59", False),  # 23:10 le 16 est avant le début (le 17 à 22:00)
-        ("2026-10-17 00:00:00", True),  # bascule dès 00:00 UTC le jour J
-        ("2026-11-01 23:59:59", True),
-        ("2026-11-02 00:00:00", False),  # 23:10 le 2 est après la fin (22:00)
+        # Toussaint avec les heures réelles de l'API (minuit à Paris) :
+        # du 17 octobre 00:00 (22:00 UTC la veille) au 2 novembre 00:00 (reprise)
+        ("2026-10-16 12:00:00", False),  # vendredi, dernier jour d'école
+        ("2026-10-16 21:29:00", False),  # 23:29 (heure d'été) : le 16 compte
+        ("2026-10-16 21:31:00", True),  # 23:31 : le 17 compte déjà
+        ("2026-10-17 12:00:00", True),  # premier jour
+        ("2026-11-01 12:00:00", True),  # dernier jour de vacances, en journée
+        ("2026-11-01 22:29:00", True),  # 23:29 (heure d'hiver) : le 1er compte
+        ("2026-11-01 22:31:00", False),  # 23:31 : le 2 (reprise) compte
+        ("2026-11-02 12:00:00", False),
     ],
 )
 async def test_on_vacation_boundaries_with_real_api_times(
     hass: HomeAssistant, now, on_vacation
 ) -> None:
-    record = _record("2026-10-17T22:00:00+00:00", "2026-11-02T22:00:00+00:00")
+    record = _record("2026-10-16T22:00:00+00:00", "2026-11-01T23:00:00+00:00")
     with freeze_time(now):
         data = await _refresh(hass, make_entry(), [record])
 
     assert data["on_vacation"] is on_vacation
+
 
 async def test_state_uses_the_zone_of_the_record(hass: HomeAssistant) -> None:
     record = _record(

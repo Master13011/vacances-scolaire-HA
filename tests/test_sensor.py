@@ -421,3 +421,80 @@ def test_days_sensor_attributes():
 
 def test_days_sensor_attributes_without_data():
     assert _days({}).extra_state_attributes == {}
+
+
+# --- le capteur principal suit la même règle que les autres (23:30) -------------
+
+# Noël 2026 (Nice) : du 19 décembre 00:00 au 4 janvier 00:00 (reprise), heure de Paris
+NOEL_DATA = {
+    "state": "Zone B - Work",  # valeur périmée du coordinator
+    "start_date": "18 décembre 2026 à 23:00:00 UTC",
+    "end_date": "03 janvier 2027 à 23:00:00 UTC",
+    "description": "Vacances de Noël",
+    "location": "Nice",
+    "zone": "Zone B",
+    "annee_scolaire": "2026-2027",
+    "on_vacation": False,  # valeur périmée du coordinator
+}
+
+
+def _main(data=NOEL_DATA):
+    return VacancesScolairesSensor(_coordinator(make_entry(), data))
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        ("2026-12-18 08:00:00", "Zone B - Work"),  # vendredi, dernier jour d'école
+        ("2026-12-18 22:29:00", "Zone B - Work"),  # 23:29 : le 18 compte encore
+        ("2026-12-18 22:31:00", "Zone B - Holidays"),  # 23:31 : le 19 compte
+        ("2026-12-19 11:00:00", "Zone B - Holidays"),
+        ("2027-01-03 08:00:00", "Zone B - Holidays"),  # dimanche, dernier jour
+        ("2027-01-03 22:29:00", "Zone B - Holidays"),
+        ("2027-01-03 22:31:00", "Zone B - Work"),  # 23:31 : la reprise compte
+        ("2027-01-04 11:00:00", "Zone B - Work"),
+    ],
+)
+def test_main_sensor_state_is_computed_on_the_fly(now, expected):
+    """L'état ne dépend pas du dernier rafraîchissement du coordinator."""
+    with freeze_time(now):
+        sensor = _main()
+        assert sensor.native_value == expected
+        assert sensor.extra_state_attributes["en_vacances"] is ("Holidays" in expected)
+
+
+@pytest.mark.parametrize(
+    "now",
+    [
+        "2026-12-18 08:00:00",
+        "2026-12-18 22:31:00",
+        "2026-12-19 11:00:00",
+        "2027-01-03 08:00:00",
+        "2027-01-03 22:31:00",
+        "2027-01-04 11:00:00",
+    ],
+)
+def test_main_sensor_and_days_until_next_agree(now):
+    """Vacances en cours <=> le compte à rebours vaut 0."""
+    with freeze_time(now):
+        on_vacation = _main().extra_state_attributes["en_vacances"]
+        days = _days(NOEL_DATA).native_value
+    assert on_vacation is (days == 0)
+
+
+def test_main_sensor_falls_back_on_the_coordinator_state_without_dates():
+    sensor = _main({"state": "Zone B - Work", "zone": "Zone B", "on_vacation": False})
+    assert sensor.native_value == "Zone B - Work"
+
+
+async def test_main_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
+    sensor = _main()
+    sensor.hass = hass
+
+    with patch(
+        "custom_components.vacances_scolaires.sensor.async_track_time_change"
+    ) as track:
+        await sensor.async_added_to_hass()
+
+    track.assert_called_once()
+    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
