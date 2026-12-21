@@ -27,6 +27,7 @@ from .const import (
     DAYS_SENSOR_MINUTE,
     DAYS_SENSOR_SECOND,
     DOMAIN,
+    IMAGES_URL,
 )
 from .coordinator import (
     VacancesScolairesConfigEntry,
@@ -36,6 +37,7 @@ from .coordinator import (
     is_on_vacation,
 )
 from .entity import VacancesScolairesEntity, get_entry_target
+from .util import get_period_image
 
 
 async def async_setup_entry(
@@ -201,6 +203,15 @@ class VacancesScolairesSensor(VacancesScolairesSensorBase):
 
     _attr_translation_key = "vacances_scolaires"
     _attr_icon = "mdi:school"
+
+    @property
+    def entity_picture(self) -> str | None:
+        """Image of the current period, or of the school outside the holidays."""
+        data = self.coordinator.data
+        if not data:
+            return None
+        image = get_period_image(data.get("description"), get_on_vacation(data))
+        return f"{IMAGES_URL}/{image}.webp"
 
     @property
     def native_value(self) -> str | None:
