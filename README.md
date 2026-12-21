@@ -15,6 +15,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 - 🏖️ **« En vacances » ou « Au travail » en un coup d'œil** : un capteur principal pour votre ville ou votre zone, avec `en_vacances` en attribut.
 - 📆 **Aujourd'hui / Demain** : deux capteurs prêts à l'emploi pour vos automatisations (« En vacances » / « Pas en vacances »).
 - 🔘 **Capteur binaire « En vacances »** : `on` pendant les vacances, `off` sinon, plus simple à utiliser dans une automatisation qu'un texte.
+- 🃏 **Une carte dédiée**, qui s'adapte à sa taille, avec réglages et éditeur visuel.
 - 🖼️ **Une image par période** (Toussaint, Noël, Hiver, Printemps, Été) sur le capteur principal, et une image d'école hors vacances.
 - ⏳ **Compte à rebours** : un capteur « Jours avant prochaines vacances » et un attribut `duration_days` avec le nombre de jours restants.
 - 📅 **Calendrier natif** (optionnel) avec les vacances en cours ou, à défaut, les prochaines.
@@ -113,6 +114,34 @@ type: picture-entity
 entity: sensor.vacances_scolaires_nice
 show_state: true
 ```
+
+### 🃏 Carte « Vacances Scolaires »
+
+L'intégration ajoute sa propre carte, sans ressource à déclarer : après un redémarrage, cherchez **Vacances Scolaires** dans la liste des cartes. Elle affiche l'image de la période, l'état, le compte à rebours et les dates.
+
+Elle s'adapte à sa taille (vue Sections ou Masonry) : quand la place manque, elle retire d'abord la zone, puis les dates, le badge et le compte à rebours. Le nom de la période reste toujours.
+
+```yaml
+type: custom:vacances-scolaires-card
+entity: sensor.vacances_scolaires_nice
+```
+
+| Option | Défaut | Description |
+| --- | --- | --- |
+| `entity` | | Le capteur principal (obligatoire). |
+| `name` | la période | Remplace le nom affiché. |
+| `show_image` | `true` | Image de fond (sinon, une couleur par période). |
+| `show_status` | `true` | Badge « En vacances » / « École ». |
+| `show_name` | `true` | Nom de la période. |
+| `show_countdown` | `true` | « Reprise dans 11 jours » / « Vacances dans 20 jours ». |
+| `show_dates` | `true` | Dates de la période. |
+| `show_zone` | `true` | Zone et année scolaire. |
+| `text_position` | `bottom` | `bottom` ou `top`. |
+| `overlay` | `soft` | Voile sur l'image pour lire le texte : `none`, `soft` ou `strong`. |
+| `aspect_ratio` | `16 / 9` | Format en vue Masonry (`21 / 9`, `16 / 9`, `3 / 2`, `4 / 3`, `1 / 1`). En vue Sections, c'est la grille qui décide. |
+| `tap_action` | `more-info` | Action au toucher, comme les autres cartes. |
+
+Tout se règle aussi depuis l'éditeur visuel.
 
 ### 📅 Calendrier (optionnel)
 
