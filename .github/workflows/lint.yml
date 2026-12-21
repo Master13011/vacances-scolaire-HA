@@ -33,7 +33,7 @@ jobs:
 
         - name: "Run Mypy"
           run: |
-            mypy . || echo "Mypy finished with errors but continuing"
+            mypy --explicit-package-bases . || echo "Mypy finished with errors but continuing"
 
         - name: "Pylint"
           run: pylint custom_components || true
