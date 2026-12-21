@@ -118,6 +118,8 @@ def test_main_sensor_state_and_attributes():
     assert sensor.extra_state_attributes == {
         "start_date": "08 novembre 2026 à 00:00:00 UTC",
         "end_date": "14 novembre 2026 à 22:00:00 UTC",
+        "start_datetime": "2026-11-08T00:00:00+00:00",
+        "end_datetime": "2026-11-14T22:00:00+00:00",
         "description": "Vacances de la Toussaint",
         "location": "Paris",
         "zone": "Zone C",
@@ -412,6 +414,8 @@ def test_days_sensor_attributes():
     assert _days().extra_state_attributes == {
         "start_date": "16 octobre 2026 à 22:00:00 UTC",
         "end_date": "01 novembre 2026 à 23:00:00 UTC",
+        "start_datetime": "2026-10-16T22:00:00+00:00",
+        "end_datetime": "2026-11-01T23:00:00+00:00",
         "description": "Vacances de la Toussaint",
         "location": "Paris",
         "zone": "Zone C",
