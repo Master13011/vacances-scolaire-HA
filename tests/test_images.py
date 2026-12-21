@@ -45,15 +45,24 @@ def test_image_files_exist(image):
     assert (IMAGES / f"{image}.webp").is_file()
 
 
-async def test_images_are_served_by_the_integration():
+async def test_images_and_card_are_served_by_the_integration(frontend_loaded):
     hass = MagicMock()
     hass.http.async_register_static_paths = AsyncMock()
 
-    assert await integration.async_setup(hass, {})
+    with patch.object(
+        integration, "async_get_integration", AsyncMock(return_value=MagicMock(version="1.2.3"))
+    ):
+        assert await integration.async_setup(hass, {})
 
-    (config,) = hass.http.async_register_static_paths.call_args.args[0]
-    assert config.url_path == "/vacances_scolaires/images"
-    assert Path(config.path) == IMAGES
+    paths = {c.url_path: Path(c.path) for c in hass.http.async_register_static_paths.call_args.args[0]}
+    assert paths == {
+        "/vacances_scolaires/images": IMAGES,
+        "/vacances_scolaires/frontend": IMAGES.parent / "frontend",
+    }
+    assert (IMAGES.parent / "frontend" / "vacances-scolaires-card.js").is_file()
+    frontend_loaded.assert_called_once_with(
+        hass, "/vacances_scolaires/frontend/vacances-scolaires-card.js?v=1.2.3"
+    )
 
 
 @pytest.mark.parametrize(

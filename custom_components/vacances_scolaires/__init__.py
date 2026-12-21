@@ -4,13 +4,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
-from .const import CONF_CREATE_CALENDAR, DOMAIN, IMAGES_URL, PLATFORMS
+from .const import (
+    CARD_FILE,
+    CONF_CREATE_CALENDAR,
+    DOMAIN,
+    FRONTEND_URL,
+    IMAGES_URL,
+    PLATFORMS,
+)
 from .coordinator import (
     VacancesScolairesConfigEntry,
     VacancesScolairesDataUpdateCoordinator,
@@ -21,10 +30,17 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the images of the periods."""
+    """Serve the images and the Lovelace card, and load the card on every dashboard."""
+    folder = Path(__file__).parent
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(IMAGES_URL, str(Path(__file__).parent / "images"), True)]
+        [
+            StaticPathConfig(IMAGES_URL, str(folder / "images"), True),
+            StaticPathConfig(FRONTEND_URL, str(folder / "frontend"), True),
+        ]
     )
+    integration = await async_get_integration(hass, DOMAIN)
+    # The version in the URL refreshes the browser cache after an update
+    add_extra_js_url(hass, f"{FRONTEND_URL}/{CARD_FILE}?v={integration.version}")
     return True
 
 
