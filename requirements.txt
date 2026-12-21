@@ -7,4 +7,4 @@ ruff
 black
 mypy
 pylint
-pytest-homeassistant-custom-component>=0.13.316
+pytest-homeassistant-custom-component
