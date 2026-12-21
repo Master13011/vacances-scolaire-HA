@@ -15,6 +15,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 - 🏖️ **« En vacances » ou « Au travail » en un coup d'œil** : un capteur principal pour votre ville ou votre zone, avec `en_vacances` en attribut.
 - 📆 **Aujourd'hui / Demain** : deux capteurs prêts à l'emploi pour vos automatisations (« En vacances » / « Pas en vacances »).
 - 🔘 **Capteur binaire « En vacances »** : `on` pendant les vacances, `off` sinon, plus simple à utiliser dans une automatisation qu'un texte.
+- 🖼️ **Une image par période** (Toussaint, Noël, Hiver, Printemps, Été) sur le capteur principal, et une image d'école hors vacances.
 - ⏳ **Compte à rebours** : un capteur « Jours avant prochaines vacances » et un attribut `duration_days` avec le nombre de jours restants.
 - 📅 **Calendrier natif** (optionnel) avec les vacances en cours ou, à défaut, les prochaines.
 - 🗺️ **Par ville ou par zone** : métropole, Corse, départements et collectivités d'outre-mer, avec le bon fuseau horaire.
@@ -102,6 +103,16 @@ Les noms ci-dessous sont suivis de votre ville ou de votre zone (par exemple `se
 | Entité | État | Description |
 | --- | --- | --- |
 | En vacances | `on` ou `off` | `on` pendant les vacances. Même règle que le capteur principal, avec la bascule à 23:30. |
+
+### 🖼️ Images
+
+Le capteur principal a une image (`entity_picture`) qui change avec la période : Toussaint, Noël, Hiver, Printemps (Pâques) ou Été pendant les vacances, et une image d'école le reste du temps. Elle s'affiche dans les cartes standard, par exemple :
+
+```yaml
+type: picture-entity
+entity: sensor.vacances_scolaires_nice
+show_state: true
+```
 
 ### 📅 Calendrier (optionnel)
 
