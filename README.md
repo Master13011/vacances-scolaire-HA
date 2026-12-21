@@ -14,6 +14,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 
 - 🏖️ **« En vacances » ou « Au travail » en un coup d'œil** : un capteur principal pour votre ville ou votre zone, avec `en_vacances` en attribut.
 - 📆 **Aujourd'hui / Demain** : deux capteurs prêts à l'emploi pour vos automatisations (« En vacances » / « Pas en vacances »).
+- 🔘 **Capteur binaire « En vacances »** : `on` pendant les vacances, `off` sinon, plus simple à utiliser dans une automatisation qu'un texte.
 - ⏳ **Compte à rebours** : un capteur « Jours avant prochaines vacances » et un attribut `duration_days` avec le nombre de jours restants.
 - 📅 **Calendrier natif** (optionnel) avec les vacances en cours ou, à défaut, les prochaines.
 - 🗺️ **Par ville ou par zone** : métropole, Corse, départements et collectivités d'outre-mer, avec le bon fuseau horaire.
@@ -96,6 +97,12 @@ Les noms ci-dessous sont suivis de votre ville ou de votre zone (par exemple `se
 
 <img width="559" height="788" alt="Attributs" src="https://github.com/user-attachments/assets/4f82ba2a-9011-49e6-a776-67e0313173d0" />
 
+### 🔘 Capteur binaire (`binary_sensor`)
+
+| Entité | État | Description |
+| --- | --- | --- |
+| En vacances | `on` ou `off` | `on` pendant les vacances. Même règle que le capteur principal, avec la bascule à 23:30. |
+
 ### 📅 Calendrier (optionnel)
 
 | Entité | Description |
@@ -110,6 +117,8 @@ Les capteurs **Vacances Scolaires**, **Aujourd'hui** et **Demain** portent les m
 | --- | --- | --- |
 | `start_date` | `18 décembre 2026 à 23:00:00 UTC` | Début de la période (heure UTC renvoyée par l'API : minuit à Paris = 22:00 ou 23:00 UTC). |
 | `end_date` | `03 janvier 2027 à 23:00:00 UTC` | Fin de la période (veille de la reprise, en UTC). |
+| `start_datetime` | `2026-12-18T23:00:00+00:00` | Même date que `start_date`, au format ISO 8601 (UTC), facile à utiliser dans un template. |
+| `end_datetime` | `2027-01-03T23:00:00+00:00` | Même date que `end_date`, au format ISO 8601 (UTC). |
 | `description` | `Vacances de Noël` | Nom de la période. |
 | `location` | `Nice` | Ville choisie. |
 | `zone` | `Zone B` | Zone scolaire. |
@@ -117,7 +126,7 @@ Les capteurs **Vacances Scolaires**, **Aujourd'hui** et **Demain** portent les m
 | `en_vacances` | `true` | `true` si le jour de référence est en vacances (voir [Quand les capteurs basculent](#quand-les-capteurs-basculent)). |
 | `duration_days` | `16` | Nombre de jours restants jusqu'à la reprise, en comptant le jour testé : **Demain a donc un jour de moins qu'Aujourd'hui**. Avant le début des vacances, c'est la durée totale de la période. |
 
-Le capteur **Jours avant prochaines vacances** porte `start_date`, `end_date`, `description`, `location`, `zone` et `année_scolaire`.
+Le capteur **Jours avant prochaines vacances** porte `start_date`, `end_date`, `start_datetime`, `end_datetime`, `description`, `location`, `zone` et `année_scolaire`.
 
 ## Quand les capteurs basculent
 
@@ -277,7 +286,8 @@ Avant de créer un nouveau ticket de bug :
 1. Vérifiez les warnings et erreurs sur la page [Logs](https://my.home-assistant.io/redirect/logs/).
 2. Activez et consultez les **logs de débogage** de l'intégration (Paramètres > Appareils et services > Vacances Scolaires > '...' > Activer le mode debug). Voir la [documentation Home Assistant](https://www.home-assistant.io/docs/configuration/troubleshooting/#debug-logs-and-diagnostics) pour plus de détails.
 3. Vérifiez les [tickets **ouverts et fermés**](https://github.com/Master13011/vacances-scolaire-HA/issues?q=is%3Aissue).
-4. Indiquez dans votre ticket votre version de Home Assistant, votre ville ou zone, et la valeur des attributs `start_date` et `end_date` du capteur principal.
+4. Joignez le fichier de **diagnostics** (Paramètres > Appareils et services > Vacances Scolaires > '...' > Télécharger les diagnostics).
+5. Indiquez dans votre ticket votre version de Home Assistant, votre ville ou zone, et la valeur des attributs `start_date` et `end_date` du capteur principal.
 
 *Les données proviennent de l'API ouverte du ministère de l'Éducation nationale. Aucune donnée personnelle n'est transmise.*
 
