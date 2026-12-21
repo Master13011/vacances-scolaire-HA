@@ -501,9 +501,27 @@ customElements.define(CARD_TAG, VacancesScolairesCard);
 customElements.define(EDITOR_TAG, VacancesScolairesCardEditor);
 
 window.customCards = window.customCards || [];
+
 window.customCards.push({
   type: CARD_TAG,
   name: "Vacances Scolaires",
   description: "Image, période, compte à rebours et dates des vacances scolaires.",
   preview: true,
+
+  getEntitySuggestion: (hass, entityId) => {
+    const entity = hass.states[entityId];
+
+    if (!entityId.startsWith("sensor.vacances_scolaires_")
+        || !entity
+        || !("en_vacances" in entity.attributes)) {
+      return null;
+    }
+
+    return {
+      config: {
+        type: `custom:${CARD_TAG}`,
+        entity: entityId,
+      },
+    };
+  },
 });
