@@ -27,7 +27,12 @@ jobs:
           allow-prereleases: true
 
       - name: Installation des dépendances
-        run: pip install -r requirements.txt
+        run: |
+          if [[ "${{ matrix.python-version }}" == "3.13" ]]; then
+            python -m pip install -r requirements.txt pytest-homeassistant-custom-component==0.13.316
+          else
+            python -m pip install -r requirements.txt
+          fi
 
       - name: Lancement des tests
         run: pytest -q
