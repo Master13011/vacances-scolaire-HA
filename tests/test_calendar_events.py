@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
@@ -157,3 +158,18 @@ async def test_calendar_is_read_only() -> None:
         await calendar.async_update_event("uid", {})
     with pytest.raises(NotImplementedError):
         await calendar.async_delete_event("uid")
+
+
+def test_event_times_do_not_depend_on_the_host_timezone(monkeypatch):
+    """The dates are UTC; a host running in another timezone must not shift them."""
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    try:
+        event = _calendar().event
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+    assert event is not None
+    assert event.start == _utc(2026, 11, 8)
+    assert event.end == _utc(2026, 11, 15)
