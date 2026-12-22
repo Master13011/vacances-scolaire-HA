@@ -54,7 +54,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize the flow.
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -72,7 +72,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
         ----------
         user_input : dict[str | Any] | None, optional, default None
 
-        Returns:
+        Returns
         -------
         ConfigFlowResult
         """
@@ -107,7 +107,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
         ----------
         user_input : dict[str | Any] | None, optional, default None
 
-        Returns:
+        Returns
         -------
         ConfigFlowResult
         """
@@ -195,7 +195,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
         ----------
         user_input : dict[str | Any] | None, optional, default None
 
-        Returns:
+        Returns
         -------
         ConfigFlowResult
         """
@@ -247,7 +247,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
         ----------
         config_entry : ConfigEntry
 
-        Returns:
+        Returns
         -------
         OptionsFlow
         """

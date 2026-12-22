@@ -46,11 +46,11 @@ async def _async_get_json(
     params : dict[str | str]
     context : str
 
-    Returns:
+    Returns
     -------
     Any
 
-    Raises:
+    Raises
     ------
     VacancesScolairesApiError
         If a certain condition is met.
@@ -90,11 +90,11 @@ async def _async_fetch_distinct(
     session : aiohttp.ClientSession
     field : str
 
-    Returns:
+    Returns
     -------
     list[str]
 
-    Raises:
+    Raises
     ------
     VacancesScolairesNoDataError
         If not values
@@ -122,7 +122,7 @@ async def async_fetch_locations(session: aiohttp.ClientSession) -> list[str]:
     ----------
     session : aiohttp.ClientSession
 
-    Returns:
+    Returns
     -------
     list[str]
     """
@@ -139,7 +139,7 @@ async def async_fetch_zones(session: aiohttp.ClientSession) -> list[str]:
     ----------
     session : aiohttp.ClientSession
 
-    Returns:
+    Returns
     -------
     list[str]
     """
@@ -173,11 +173,11 @@ async def async_fetch_records(
     value : str
     limit : int, optional, default 2
 
-    Returns:
+    Returns
     -------
     list[dict[str | Any]]
 
-    Raises:
+    Raises
     ------
     VacancesScolairesError
         If field is None

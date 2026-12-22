@@ -35,7 +35,7 @@ jobs:
           run: |
             python3 -m ruff check \
               --select D \
-              --config "lint.pydocstyle.convention = 'google'" \
+              --config "lint.pydocstyle.convention = 'numpy'" \
               --exclude tests \
               . || true
 

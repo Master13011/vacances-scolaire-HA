@@ -21,12 +21,14 @@ from .entity import VacancesScolairesEntity, get_entry_target
 # Fonction pour convertir la date dans le bon format et ajouter un fuseau horaire
 def convert_to_iso_format(date_str: str, location: str | None = None) -> str:
     # Créer un dictionnaire pour les mois en français
-    """Parameters
+    """Convert a French date string to ISO 8601 format.
+
+    Parameters
     ----------
     date_str : str
     location : str | None, optional, default None
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -65,11 +67,13 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         # The unique_id is unchanged so that existing calendars are kept.
         # The device name ("Vacances Scolaires") is prepended by Home
         # Assistant, which gives "Vacances Scolaires Paris".
-        """Parameters
+        """Initialize the calendar entity.
+
+        Parameters
         ----------
         coordinator : VacancesScolairesDataUpdateCoordinator
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -82,7 +86,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
     def event(self) -> CalendarEvent | None:
         """Return the next upcoming event.
 
-        Returns:
+        Returns
         -------
         CalendarEvent | None
         """
@@ -126,7 +130,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         start_date : datetime
         end_date : datetime
 
-        Returns:
+        Returns
         -------
         list[CalendarEvent]
         """
@@ -163,11 +167,13 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         return events
 
     async def async_create_event(self, **kwargs: Any) -> None:
-        """Parameters
+        """Create a calendar event.
+
+        Parameters
         ----------
         kwargs : Any
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -180,14 +186,16 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         recurrence_id: str | None = None,
         recurrence_range: str | None = None,
     ) -> None:
-        """Parameters
+        """Update a calendar event.
+
+        Parameters
         ----------
         uid : str
         event : dict[str | Any]
         recurrence_id : str | None, optional, default None
         recurrence_range : str | None, optional, default None
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -199,13 +207,15 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         recurrence_id: str | None = None,
         recurrence_range: str | None = None,
     ) -> None:
-        """Parameters
+        """Delete a calendar event.
+
+        Parameters
         ----------
         uid : str
         recurrence_id : str | None, optional, default None
         recurrence_range : str | None, optional, default None
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -225,7 +235,7 @@ async def async_setup_entry(
     entry : VacancesScolairesConfigEntry
     async_add_entities : AddEntitiesCallback
 
-    Returns:
+    Returns
     -------
     None
     """

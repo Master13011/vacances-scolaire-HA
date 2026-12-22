@@ -51,7 +51,7 @@ async def async_setup_entry(
     entry : VacancesScolairesConfigEntry
     async_add_entities : AddEntitiesCallback
 
-    Returns:
+    Returns
     -------
     None
     """
@@ -73,7 +73,7 @@ def convert_to_iso_format(date_str: str) -> str:
     ----------
     date_str : str
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -108,7 +108,7 @@ def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
     ----------
     data : dict[str | Any]
 
-    Returns:
+    Returns
     -------
     tuple[datetime | datetime] | None
     """
@@ -131,7 +131,7 @@ def get_datetime_attributes(data: dict[str, Any]) -> dict[str, str | None]:
     ----------
     data : dict[str | Any]
 
-    Returns:
+    Returns
     -------
     dict[str | str | None]
     """
@@ -154,7 +154,7 @@ def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
     data : dict[str | Any]
     day_offset : int, optional, default 0
 
-    Returns:
+    Returns
     -------
     int | None
     """
@@ -183,7 +183,7 @@ def get_on_vacation(data: dict[str, Any]) -> bool | None:
     ----------
     data : dict[str | Any]
 
-    Returns:
+    Returns
     -------
     bool | None
     """
@@ -207,11 +207,13 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
     _day_offset = 0
 
     def __init__(self, coordinator: VacancesScolairesDataUpdateCoordinator) -> None:
-        """Parameters
+        """Initialize the sensor.
+
+        Parameters
         ----------
         coordinator : VacancesScolairesDataUpdateCoordinator
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -225,7 +227,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Register the daily update callback (23:30:05).
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -249,7 +251,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
         ----------
         now : datetime
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -257,7 +259,9 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Returns:
+        """Return the sensor attributes.
+
+        Returns
         -------
         dict[str | Any]
         """
@@ -285,7 +289,9 @@ class VacancesScolairesSensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> str | None:
-        """Returns:
+        """Return the current holiday status.
+
+        Returns
         -------
         str | None
         """
@@ -309,7 +315,9 @@ class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> str | None:
-        """Returns:
+        """Return whether the given day is a holiday.
+
+        Returns
         -------
         str | None
         """
@@ -364,7 +372,7 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
     def native_value(self) -> int | None:
         """Days before the holidays; 0 while on holidays; None if unknown.
 
-        Returns:
+        Returns
         -------
         int | None
         """
@@ -389,7 +397,7 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Attributes of the record the countdown is based on.
 
-        Returns:
+        Returns
         -------
         dict[str | Any]
         """

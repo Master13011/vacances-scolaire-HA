@@ -26,7 +26,7 @@ def get_entry_target(entry: VacancesScolairesConfigEntry) -> tuple[str, str]:
     ----------
     entry : VacancesScolairesConfigEntry
 
-    Returns:
+    Returns
     -------
     tuple[str | str]
     """
@@ -53,7 +53,7 @@ class VacancesScolairesEntity(
         coordinator : VacancesScolairesDataUpdateCoordinator
         unique_id : str
 
-        Returns:
+        Returns
         -------
         None
         """

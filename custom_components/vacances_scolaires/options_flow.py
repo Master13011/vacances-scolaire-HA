@@ -27,7 +27,7 @@ class VacancesScolairesOptionsFlowHandler(OptionsFlowWithReload):
         ----------
         user_input : dict[str | Any] | None, optional, default None
 
-        Returns:
+        Returns
         -------
         ConfigFlowResult
         """
