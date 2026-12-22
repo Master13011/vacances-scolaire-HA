@@ -98,6 +98,11 @@ const LABELS = {
   },
 };
 
+// Only the main sensor has an image; the Aujourd'hui / Demain sensors also have "en_vacances"
+const isMainSensor = (id, stateObj) =>
+  id.startsWith("sensor.vacances_scolaires_") &&
+  String(stateObj?.attributes?.entity_picture || "").startsWith(IMAGES_URL);
+
 const lang = (hass) => ((hass && (hass.locale?.language || hass.language)) || "fr").slice(0, 2) === "fr" ? "fr" : "en";
 
 // --- dates ---------------------------------------------------------------------
@@ -160,9 +165,7 @@ class VacancesScolairesCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    const entity = Object.keys(hass?.states || {}).find(
-      (id) => id.startsWith("sensor.vacances_scolaires_") && "en_vacances" in hass.states[id].attributes
-    );
+    const entity = Object.keys(hass?.states || {}).find((id) => isMainSensor(id, hass.states[id]));
     return { entity: entity || "" };
   }
 
@@ -509,13 +512,7 @@ window.customCards.push({
   preview: true,
 
   getEntitySuggestion: (hass, entityId) => {
-    const entity = hass.states[entityId];
-
-    if (!entityId.startsWith("sensor.vacances_scolaires_")
-        || !entity
-        || !("en_vacances" in entity.attributes)) {
-      return null;
-    }
+    if (!isMainSensor(entityId, hass.states[entityId])) return null;
 
     return {
       config: {
