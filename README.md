@@ -6,7 +6,7 @@
 ![Custom Component](https://img.shields.io/badge/Custom%20Component-oui-orange)
 ![Licence MIT](https://img.shields.io/badge/Licence-MIT-green)
 
-Intégration Home Assistant qui expose les vacances scolaires françaises (zones A, B, C, Corse, DOM-TOM…) sous forme de `sensor` et de `calendar`. Les données proviennent de l'[API officielle du ministère de l'Éducation nationale](https://data.education.gouv.fr/).
+Intégration Home Assistant qui expose les vacances scolaires françaises (zones A, B, C, Corse, DOM-TOM…) sous forme de `sensor`, de `binary_sensor` et de `calendar`, avec une carte Lovelace dédiée. Les données proviennent de l'[API officielle du ministère de l'Éducation nationale](https://data.education.gouv.fr/).
 
 Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 
@@ -17,6 +17,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 - 🔘 **Capteur binaire « En vacances »** : `on` pendant les vacances, `off` sinon, plus simple à utiliser dans une automatisation qu'un texte.
 - 🃏 **Une carte dédiée**, qui s'adapte à sa taille, avec réglages et éditeur visuel.
 - 🖼️ **Une image par période** (Toussaint, Noël, Hiver, Printemps, Été) sur le capteur principal, et une image d'école hors vacances.
+- 🩺 **Diagnostics** téléchargeables depuis l'interface, pratiques pour signaler un bug.
 - ⏳ **Compte à rebours** : un capteur « Jours avant prochaines vacances » et un attribut `duration_days` avec le nombre de jours restants.
 - 📅 **Calendrier natif** (optionnel) avec les vacances en cours ou, à défaut, les prochaines.
 - 🗺️ **Par ville ou par zone** : métropole, Corse, départements et collectivités d'outre-mer, avec le bon fuseau horaire.
@@ -29,6 +30,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Entités créées](#entités-créées)
+- [Carte Lovelace](#carte-lovelace)
 - [Quand les capteurs basculent](#quand-les-capteurs-basculent)
 - [Automatisations](#automatisations)
 - [Mise à jour](#mise-à-jour)
@@ -107,7 +109,17 @@ Les noms ci-dessous sont suivis de votre ville ou de votre zone (par exemple `se
 
 ### 🖼️ Images
 
-Le capteur principal a une image (`entity_picture`) qui change avec la période : Toussaint, Noël, Hiver, Printemps (Pâques) ou Été pendant les vacances, et une image d'école le reste du temps. Elle s'affiche dans les cartes standard, par exemple :
+Le capteur principal a une image (`entity_picture`) qui change avec la période. L'image d'école s'affiche hors vacances et pour les périodes sans image dédiée (les ponts, par exemple).
+
+| Toussaint | Noël | Hiver |
+| :---: | :---: | :---: |
+| <img src="custom_components/vacances_scolaires/images/toussaint.webp" width="220" alt="Toussaint"> | <img src="custom_components/vacances_scolaires/images/noel.webp" width="220" alt="Noël"> | <img src="custom_components/vacances_scolaires/images/hiver.webp" width="220" alt="Hiver"> |
+
+| Printemps (Pâques) | Été | École |
+| :---: | :---: | :---: |
+| <img src="custom_components/vacances_scolaires/images/printemps.webp" width="220" alt="Printemps"> | <img src="custom_components/vacances_scolaires/images/ete.webp" width="220" alt="Été"> | <img src="custom_components/vacances_scolaires/images/ecole.webp" width="220" alt="École"> |
+
+Elles sont fournies avec l'intégration (dossier `images`) et s'affichent dans toutes les cartes standard, par exemple :
 
 ```yaml
 type: picture-entity
@@ -115,7 +127,32 @@ entity: sensor.vacances_scolaires_nice
 show_state: true
 ```
 
-### 🃏 Carte « Vacances Scolaires »
+### 📅 Calendrier (optionnel)
+
+| Entité | Description |
+| --- | --- |
+| `calendar` | Un événement avec les vacances en cours ou, à défaut, les prochaines. Son état est `on` pendant les vacances, `off` sinon. |
+
+### 🧩 Attributs
+
+Les capteurs **Vacances Scolaires**, **Aujourd'hui** et **Demain** portent les mêmes attributs :
+
+| Attribut | Exemple | Description |
+| --- | --- | --- |
+| `start_date` | `18 décembre 2026 à 23:00:00 UTC` | Début de la période (heure UTC renvoyée par l'API : minuit à Paris = 22:00 ou 23:00 UTC). |
+| `end_date` | `03 janvier 2027 à 23:00:00 UTC` | Fin de la période (veille de la reprise, en UTC). |
+| `start_datetime` | `2026-12-18T23:00:00+00:00` | Même date que `start_date`, au format ISO 8601 (UTC), facile à utiliser dans un template. |
+| `end_datetime` | `2027-01-03T23:00:00+00:00` | Même date que `end_date`, au format ISO 8601 (UTC). |
+| `description` | `Vacances de Noël` | Nom de la période. |
+| `location` | `Nice` | Ville choisie. |
+| `zone` | `Zone B` | Zone scolaire. |
+| `année_scolaire` | `2026-2027` | Année scolaire de la période. |
+| `en_vacances` | `true` | `true` si le jour de référence est en vacances (voir [Quand les capteurs basculent](#quand-les-capteurs-basculent)). |
+| `duration_days` | `16` | Nombre de jours restants jusqu'à la reprise, en comptant le jour testé : **Demain a donc un jour de moins qu'Aujourd'hui**. Avant le début des vacances, c'est la durée totale de la période. |
+
+Le capteur **Jours avant prochaines vacances** porte `start_date`, `end_date`, `start_datetime`, `end_datetime`, `description`, `location`, `zone` et `année_scolaire`.
+
+## Carte Lovelace
 
 L'intégration ajoute sa propre carte, sans ressource à déclarer : après un redémarrage, cherchez **Vacances Scolaires** dans la liste des cartes. Elle affiche l'image de la période, l'état, le compte à rebours et les dates.
 
@@ -143,30 +180,7 @@ entity: sensor.vacances_scolaires_nice
 
 Tout se règle aussi depuis l'éditeur visuel.
 
-### 📅 Calendrier (optionnel)
-
-| Entité | Description |
-| --- | --- |
-| `calendar` | Un événement avec les vacances en cours ou, à défaut, les prochaines. Son état est `on` pendant les vacances, `off` sinon. |
-
-### 🧩 Attributs
-
-Les capteurs **Vacances Scolaires**, **Aujourd'hui** et **Demain** portent les mêmes attributs :
-
-| Attribut | Exemple | Description |
-| --- | --- | --- |
-| `start_date` | `18 décembre 2026 à 23:00:00 UTC` | Début de la période (heure UTC renvoyée par l'API : minuit à Paris = 22:00 ou 23:00 UTC). |
-| `end_date` | `03 janvier 2027 à 23:00:00 UTC` | Fin de la période (veille de la reprise, en UTC). |
-| `start_datetime` | `2026-12-18T23:00:00+00:00` | Même date que `start_date`, au format ISO 8601 (UTC), facile à utiliser dans un template. |
-| `end_datetime` | `2027-01-03T23:00:00+00:00` | Même date que `end_date`, au format ISO 8601 (UTC). |
-| `description` | `Vacances de Noël` | Nom de la période. |
-| `location` | `Nice` | Ville choisie. |
-| `zone` | `Zone B` | Zone scolaire. |
-| `année_scolaire` | `2026-2027` | Année scolaire de la période. |
-| `en_vacances` | `true` | `true` si le jour de référence est en vacances (voir [Quand les capteurs basculent](#quand-les-capteurs-basculent)). |
-| `duration_days` | `16` | Nombre de jours restants jusqu'à la reprise, en comptant le jour testé : **Demain a donc un jour de moins qu'Aujourd'hui**. Avant le début des vacances, c'est la durée totale de la période. |
-
-Le capteur **Jours avant prochaines vacances** porte `start_date`, `end_date`, `start_datetime`, `end_datetime`, `description`, `location`, `zone` et `année_scolaire`.
+Après une mise à jour de l'intégration, faites **Ctrl+F5** dans le navigateur pour charger la nouvelle version de la carte.
 
 ## Quand les capteurs basculent
 
@@ -186,6 +200,27 @@ Les calculs se font à partir des attributs `start_date` et `end_date`, sans req
 ## Automatisations
 
 Quelques exemples d'automatisations possibles avec les entités créées (à adapter avec le nom de votre ville ou de votre zone).
+
+<details>
+<summary>🔘 Exemple : condition simple avec le capteur binaire</summary>
+
+```yaml
+automation:
+  - alias: "Pas de réveil pendant les vacances"
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.vacances_scolaires_en_vacances_nice
+        state: "off"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.chambre
+```
+
+</details>
 
 <details>
 <summary>🔔 Exemple : notification la veille de la rentrée</summary>
@@ -291,6 +326,7 @@ content: >-
             </li>
         </ul>
         <li>Redémarrer HA pour charger les modifications.</li>
+        <li>Faire <b>Ctrl+F5</b> dans le navigateur pour charger la dernière version de la carte.</li>
     </ol>
 </details>
 
