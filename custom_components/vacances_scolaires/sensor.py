@@ -17,9 +17,11 @@ from .const import (
     ATTR_DESCRIPTION,
     ATTR_DURATION_DAYS,
     ATTR_END_DATE,
+    ATTR_END_DATETIME,
     ATTR_EN_VACANCES,
     ATTR_LOCATION,
     ATTR_START_DATE,
+    ATTR_START_DATETIME,
     ATTR_ZONE,
     DAYS_SENSOR_HOUR,
     DAYS_SENSOR_MINUTE,
@@ -91,6 +93,15 @@ def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
     except ValueError:
         return None
     return start.replace(tzinfo=UTC), end.replace(tzinfo=UTC)
+
+
+def get_datetime_attributes(data: dict[str, Any]) -> dict[str, str | None]:
+    """Start and end of the period as ISO 8601 UTC strings (None if unreadable)."""
+    start, end = parse_period(data) or (None, None)
+    return {
+        ATTR_START_DATETIME: start.isoformat() if start else None,
+        ATTR_END_DATETIME: end.isoformat() if end else None,
+    }
 
 
 def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
@@ -175,6 +186,7 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
         return {
             ATTR_START_DATE: data.get("start_date"),
             ATTR_END_DATE: data.get("end_date"),
+            **get_datetime_attributes(data),
             ATTR_DESCRIPTION: data.get("description"),
             ATTR_LOCATION: data.get("location"),
             ATTR_ZONE: data.get("zone"),
@@ -288,6 +300,7 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
         return {
             ATTR_START_DATE: data.get("start_date"),
             ATTR_END_DATE: data.get("end_date"),
+            **get_datetime_attributes(data),
             ATTR_DESCRIPTION: data.get("description"),
             ATTR_LOCATION: data.get("location"),
             ATTR_ZONE: data.get("zone"),

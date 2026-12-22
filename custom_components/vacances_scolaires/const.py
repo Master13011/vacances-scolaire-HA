@@ -18,12 +18,14 @@ DEFAULT_UPDATE_INTERVAL = 12
 MIN_UPDATE_INTERVAL = 1
 MAX_UPDATE_INTERVAL = 168
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 ATTRIBUTION = "Data provided by education.gouv.fr"
 
 ATTR_START_DATE = "start_date"
 ATTR_END_DATE = "end_date"
+ATTR_START_DATETIME = "start_datetime"
+ATTR_END_DATETIME = "end_datetime"
 ATTR_DESCRIPTION = "description"
 ATTR_LOCATION = "location"
 ATTR_ZONE = "zone"
