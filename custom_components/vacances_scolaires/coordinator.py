@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
 import logging
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -37,6 +37,14 @@ type VacancesScolairesConfigEntry = ConfigEntry[VacancesScolairesDataUpdateCoord
 
 
 def get_timezone(location: str) -> str:
+    """Parameters
+    ----------
+    location : str
+
+    Returns:
+    -------
+    str
+    """
     timezone_mapping = {
         "Guadeloupe": "America/Guadeloupe",
         "Guyane": "America/Cayenne",
@@ -52,7 +60,16 @@ def get_timezone(location: str) -> str:
 
 
 def traduire_mois(date_str: str) -> str:
-    """Remplace les noms de mois en anglais par leur équivalent français."""
+    """Remplace les noms de mois en anglais par leur équivalent français.
+
+    Parameters
+    ----------
+    date_str : str
+
+    Returns:
+    -------
+    str
+    """
     mois_en = [
         "January",
         "February",
@@ -89,7 +106,16 @@ def traduire_mois(date_str: str) -> str:
 
 
 def get_data_timezone(data: dict[str, Any]) -> str:
-    """Timezone of the location (or of the zone for overseas zones)."""
+    """Timezone of the location (or of the zone for overseas zones).
+
+    Parameters
+    ----------
+    data : dict[str | Any]
+
+    Returns:
+    -------
+    str
+    """
     tz_name = get_timezone(data.get("location") or "")
     if tz_name == "Europe/Paris":
         tz_name = get_timezone(data.get("zone") or "")
@@ -100,6 +126,14 @@ def get_reference_date(tz: ZoneInfo) -> date:
     """Return the day used as "today" by the integration's calculations.
 
     From the refresh time (23:30:05 local time) the next day counts as "today".
+
+    Parameters
+    ----------
+    tz : ZoneInfo
+
+    Returns:
+    -------
+    date
     """
     now = datetime.now(tz)
     today = now.date()
@@ -112,8 +146,22 @@ def is_on_vacation(start: datetime, end: datetime, tz: ZoneInfo) -> bool:
     """Return True if the reference day is in the holidays.
 
     ``end`` is the day of the return to school, so it is not a holiday.
+
+    Parameters
+    ----------
+    start : datetime
+    end : datetime
+    tz : ZoneInfo
+
+    Returns:
+    -------
+    bool
     """
-    return start.astimezone(tz).date() <= get_reference_date(tz) < end.astimezone(tz).date()
+    return (
+        start.astimezone(tz).date()
+        <= get_reference_date(tz)
+        < end.astimezone(tz).date()
+    )
 
 
 class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -124,7 +172,17 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
     def __init__(
         self, hass: HomeAssistant, config_entry: VacancesScolairesConfigEntry
     ) -> None:
-        """Initialize the data updater."""
+        """Initialize the data updater.
+
+        Parameters
+        ----------
+        hass : HomeAssistant
+        config_entry : VacancesScolairesConfigEntry
+
+        Returns:
+        -------
+        None
+        """
         # Options take precedence over the initial data
         hours = config_entry.options.get(
             CONF_UPDATE_INTERVAL,
@@ -140,7 +198,17 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch data from API endpoint."""
+        """Fetch data from API endpoint.
+
+        Returns:
+        -------
+        dict[str | Any]
+
+        Raises:
+        ------
+        UpdateFailed
+            Re-Raised from VacancesScolairesError
+        """
         data = self.config_entry.data
         config_type = data.get(CONF_CONFIG_TYPE, CONFIG_TYPE_LOCATION)
 
@@ -159,9 +227,7 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             raise UpdateFailed(str(err)) from err
 
         # Filtrer pour prioriser Élèves
-        eleves = [
-            r for r in results if normalize_text(r.get("population")) == "eleves"
-        ]
+        eleves = [r for r in results if normalize_text(r.get("population")) == "eleves"]
         tous = [r for r in results if r.get("population") == "-"]
 
         if eleves:

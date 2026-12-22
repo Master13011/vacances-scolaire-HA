@@ -45,7 +45,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 def _get_platforms(entry: VacancesScolairesConfigEntry) -> list[Platform]:
-    """Return the platforms enabled for this config entry."""
+    """Return the platforms enabled for this config entry.
+
+    Parameters
+    ----------
+    entry : VacancesScolairesConfigEntry
+
+    Returns:
+    -------
+    list[Platform]
+    """
     platforms = list(PLATFORMS)
     if entry.data.get(CONF_CREATE_CALENDAR):
         platforms.append(Platform.CALENDAR)
@@ -55,7 +64,17 @@ def _get_platforms(entry: VacancesScolairesConfigEntry) -> list[Platform]:
 async def async_setup_entry(
     hass: HomeAssistant, entry: VacancesScolairesConfigEntry
 ) -> bool:
-    """Set up Vacances Scolaires from a config entry."""
+    """Set up Vacances Scolaires from a config entry.
+
+    Parameters
+    ----------
+    hass : HomeAssistant
+    entry : VacancesScolairesConfigEntry
+
+    Returns:
+    -------
+    bool
+    """
     coordinator = VacancesScolairesDataUpdateCoordinator(hass, entry)
 
     # Raises ConfigEntryNotReady by itself if the first refresh fails
@@ -71,7 +90,17 @@ async def async_setup_entry(
 async def async_unload_entry(
     hass: HomeAssistant, entry: VacancesScolairesConfigEntry
 ) -> bool:
-    """Unload a config entry."""
+    """Unload a config entry.
+
+    Parameters
+    ----------
+    hass : HomeAssistant
+    entry : VacancesScolairesConfigEntry
+
+    Returns:
+    -------
+    bool
+    """
     return await hass.config_entries.async_unload_platforms(
         entry, _get_platforms(entry)
     )

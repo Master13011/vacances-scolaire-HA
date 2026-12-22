@@ -6,7 +6,6 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -46,13 +45,19 @@ from .util import UPDATE_INTERVAL_VALIDATOR, normalize_text
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Vacances Scolaires."""
 
     VERSION = 1
 
     def __init__(self) -> None:
-        """Initialize the flow."""
+        """Initialize the flow.
+
+        Returns:
+        -------
+        None
+        """
         # None = not fetched yet, [] = API unavailable (fallback to free text
         # for locations, to the built-in list for zones)
         self._locations: list[str] | None = None
@@ -61,7 +66,16 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the initial step."""
+        """Handle the initial step.
+
+        Parameters
+        ----------
+        user_input : dict[str | Any] | None, optional, default None
+
+        Returns:
+        -------
+        ConfigFlowResult
+        """
         if user_input is None:
             return self.async_show_form(
                 step_id="user",
@@ -87,7 +101,16 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_location(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the location step."""
+        """Handle the location step.
+
+        Parameters
+        ----------
+        user_input : dict[str | Any] | None, optional, default None
+
+        Returns:
+        -------
+        ConfigFlowResult
+        """
         errors: dict[str, str] = {}
         session = async_get_clientsession(self.hass)
 
@@ -145,7 +168,9 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="location",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_LOCATION, default=default_location): location_field,
+                    vol.Required(
+                        CONF_LOCATION, default=default_location
+                    ): location_field,
                     vol.Required(
                         CONF_UPDATE_INTERVAL,
                         default=defaults.get(
@@ -164,7 +189,16 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_zone(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the zone step."""
+        """Handle the zone step.
+
+        Parameters
+        ----------
+        user_input : dict[str | Any] | None, optional, default None
+
+        Returns:
+        -------
+        ConfigFlowResult
+        """
         if self._zones is None:
             try:
                 self._zones = await async_fetch_zones(
@@ -178,9 +212,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             zone = user_input[CONF_ZONE]
-            await self.async_set_unique_id(
-                f"{CONFIG_TYPE_ZONE}_{normalize_text(zone)}"
-            )
+            await self.async_set_unique_id(f"{CONFIG_TYPE_ZONE}_{normalize_text(zone)}")
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=f"Vacances Scolaires ({zone})",
@@ -209,7 +241,16 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Return the options flow handler."""
+        """Return the options flow handler.
+
+        Parameters
+        ----------
+        config_entry : ConfigEntry
+
+        Returns:
+        -------
+        OptionsFlow
+        """
         from .options_flow import VacancesScolairesOptionsFlowHandler
 
         return VacancesScolairesOptionsFlowHandler()

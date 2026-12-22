@@ -26,10 +26,18 @@ jobs:
           run: python3 -m pip install -r requirements.txt types-pytz
 
         - name: "Lint Format"
-          run: python3 -m ruff format .
+          run: python3 -m ruff format --check --exclude tests . || true
 
-        - name: "Run Black Format"
-          run: black .
+        - name: "Ruff Lint"
+          run: python3 -m ruff check --exclude tests . || true
+
+        - name: "Ruff Docstrings"
+          run: |
+            python3 -m ruff check \
+              --select D \
+              --config "lint.pydocstyle.convention = 'google'" \
+              --exclude tests \
+              . || true
 
         - name: "Run Mypy"
           run: |

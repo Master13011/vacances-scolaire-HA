@@ -1,9 +1,10 @@
 """Vacances Scolaires Calendar platform."""
 
 from __future__ import annotations
+
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant
@@ -16,9 +17,19 @@ from .coordinator import (
 )
 from .entity import VacancesScolairesEntity, get_entry_target
 
+
 # Fonction pour convertir la date dans le bon format et ajouter un fuseau horaire
 def convert_to_iso_format(date_str: str, location: str | None = None) -> str:
     # Créer un dictionnaire pour les mois en français
+    """Parameters
+    ----------
+    date_str : str
+    location : str | None, optional, default None
+
+    Returns:
+    -------
+    str
+    """
     mois = {
         "janvier": "01",
         "février": "02",
@@ -54,6 +65,14 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         # The unique_id is unchanged so that existing calendars are kept.
         # The device name ("Vacances Scolaires") is prepended by Home
         # Assistant, which gives "Vacances Scolaires Paris".
+        """Parameters
+        ----------
+        coordinator : VacancesScolairesDataUpdateCoordinator
+
+        Returns:
+        -------
+        None
+        """
         entry = coordinator.config_entry
         super().__init__(coordinator, f"{entry.entry_id}_calendar")
         _, target = get_entry_target(entry)
@@ -61,7 +80,12 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
 
     @property
     def event(self) -> CalendarEvent | None:
-        """Return the next upcoming event."""
+        """Return the next upcoming event.
+
+        Returns:
+        -------
+        CalendarEvent | None
+        """
         if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
             end_date_str = self.coordinator.data["end_date"]
@@ -73,12 +97,16 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
             timezone = get_timezone(location)  # Utiliser le fuseau horaire dynamique
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
-            start_date = datetime.fromisoformat(
-                convert_to_iso_format(start_date_str, location)
-            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
-            end_date = datetime.fromisoformat(
-                convert_to_iso_format(end_date_str, location)
-            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
+            start_date = (
+                datetime.fromisoformat(convert_to_iso_format(start_date_str, location))
+                .replace(tzinfo=UTC)
+                .astimezone(ZoneInfo(timezone))
+            )
+            end_date = (
+                datetime.fromisoformat(convert_to_iso_format(end_date_str, location))
+                .replace(tzinfo=UTC)
+                .astimezone(ZoneInfo(timezone))
+            )
 
             return CalendarEvent(
                 start=start_date,
@@ -90,7 +118,18 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
-        """Get all events in a specific time frame."""
+        """Get all events in a specific time frame.
+
+        Parameters
+        ----------
+        hass : HomeAssistant
+        start_date : datetime
+        end_date : datetime
+
+        Returns:
+        -------
+        list[CalendarEvent]
+        """
         events = []
         if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
@@ -103,12 +142,16 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
             timezone = get_timezone(location)  # Utiliser le fuseau horaire dynamique
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
-            event_start = datetime.fromisoformat(
-                convert_to_iso_format(start_date_str, location)
-            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
-            event_end = datetime.fromisoformat(
-                convert_to_iso_format(end_date_str, location)
-            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
+            event_start = (
+                datetime.fromisoformat(convert_to_iso_format(start_date_str, location))
+                .replace(tzinfo=UTC)
+                .astimezone(ZoneInfo(timezone))
+            )
+            event_end = (
+                datetime.fromisoformat(convert_to_iso_format(end_date_str, location))
+                .replace(tzinfo=UTC)
+                .astimezone(ZoneInfo(timezone))
+            )
 
             if start_date <= event_end and end_date >= event_start:
                 event = CalendarEvent(
@@ -120,6 +163,14 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         return events
 
     async def async_create_event(self, **kwargs: Any) -> None:
+        """Parameters
+        ----------
+        kwargs : Any
+
+        Returns:
+        -------
+        None
+        """
         raise NotImplementedError
 
     async def async_update_event(
@@ -127,16 +178,37 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         uid: str,
         event: dict[str, Any],
         recurrence_id: str | None = None,
-        recurrence_range: str | None = None
+        recurrence_range: str | None = None,
     ) -> None:
+        """Parameters
+        ----------
+        uid : str
+        event : dict[str | Any]
+        recurrence_id : str | None, optional, default None
+        recurrence_range : str | None, optional, default None
+
+        Returns:
+        -------
+        None
+        """
         raise NotImplementedError
 
     async def async_delete_event(
         self,
         uid: str,
         recurrence_id: str | None = None,
-        recurrence_range: str | None = None
+        recurrence_range: str | None = None,
     ) -> None:
+        """Parameters
+        ----------
+        uid : str
+        recurrence_id : str | None, optional, default None
+        recurrence_range : str | None, optional, default None
+
+        Returns:
+        -------
+        None
+        """
         raise NotImplementedError
 
 
@@ -145,5 +217,16 @@ async def async_setup_entry(
     entry: VacancesScolairesConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Vacances Scolaires Calendar platform."""
+    """Set up the Vacances Scolaires Calendar platform.
+
+    Parameters
+    ----------
+    hass : HomeAssistant
+    entry : VacancesScolairesConfigEntry
+    async_add_entities : AddEntitiesCallback
+
+    Returns:
+    -------
+    None
+    """
     async_add_entities([VacancesScolairesCalendar(entry.runtime_data)])

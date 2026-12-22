@@ -16,9 +16,9 @@ from .const import (
     ATTR_ANNEE_SCOLAIRE,
     ATTR_DESCRIPTION,
     ATTR_DURATION_DAYS,
+    ATTR_EN_VACANCES,
     ATTR_END_DATE,
     ATTR_END_DATETIME,
-    ATTR_EN_VACANCES,
     ATTR_LOCATION,
     ATTR_START_DATE,
     ATTR_START_DATETIME,
@@ -45,7 +45,18 @@ async def async_setup_entry(
     entry: VacancesScolairesConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Vacances Scolaires sensors."""
+    """Set up the Vacances Scolaires sensors.
+
+    Parameters
+    ----------
+    hass : HomeAssistant
+    entry : VacancesScolairesConfigEntry
+    async_add_entities : AddEntitiesCallback
+
+    Returns:
+    -------
+    None
+    """
     coordinator = entry.runtime_data
     async_add_entities(
         [
@@ -58,7 +69,16 @@ async def async_setup_entry(
 
 
 def convert_to_iso_format(date_str: str) -> str:
-    """Convertit une date au format '28 mai 2025 à 22:00:00 UTC' en ISO '2025-05-28T22:00:00'."""
+    """Convertit une date au format '28 mai 2025 à 22:00:00 UTC' en ISO '2025-05-28T22:00:00'.
+
+    Parameters
+    ----------
+    date_str : str
+
+    Returns:
+    -------
+    str
+    """
     mois = {
         "janvier": "01",
         "février": "02",
@@ -84,7 +104,16 @@ def convert_to_iso_format(date_str: str) -> str:
 
 
 def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
-    """Return (start, end) in UTC from the ``start_date``/``end_date`` attributes."""
+    """Return (start, end) in UTC from the ``start_date``/``end_date`` attributes.
+
+    Parameters
+    ----------
+    data : dict[str | Any]
+
+    Returns:
+    -------
+    tuple[datetime | datetime] | None
+    """
     start_str = data.get("start_date")
     end_str = data.get("end_date")
     if not isinstance(start_str, str) or not isinstance(end_str, str):
@@ -98,7 +127,16 @@ def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
 
 
 def get_datetime_attributes(data: dict[str, Any]) -> dict[str, str | None]:
-    """Start and end of the period as ISO 8601 UTC strings (None if unreadable)."""
+    """Start and end of the period as ISO 8601 UTC strings (None if unreadable).
+
+    Parameters
+    ----------
+    data : dict[str | Any]
+
+    Returns:
+    -------
+    dict[str | str | None]
+    """
     start, end = parse_period(data) or (None, None)
     return {
         ATTR_START_DATETIME: start.isoformat() if start else None,
@@ -112,6 +150,15 @@ def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
     The checked day is today + ``day_offset`` (0 for today, 1 for tomorrow) and
     counts in the result (from 23:30:05, the next day counts as "today"). Before the start of the holidays, this is the total
     length of the period. Computed from the start/end attributes only.
+
+    Parameters
+    ----------
+    data : dict[str | Any]
+    day_offset : int, optional, default 0
+
+    Returns:
+    -------
+    int | None
     """
     period = parse_period(data)
     if period is None:
@@ -133,6 +180,14 @@ def get_on_vacation(data: dict[str, Any]) -> bool | None:
     Computed from the start/end attributes, so it flips at the 23:30:05 refresh
     and not only when the coordinator refreshes. Falls back on the value of the
     coordinator when the dates cannot be read.
+
+    Parameters
+    ----------
+    data : dict[str | Any]
+
+    Returns:
+    -------
+    bool | None
     """
     period = parse_period(data)
     if period is None:
@@ -154,6 +209,14 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
     _day_offset = 0
 
     def __init__(self, coordinator: VacancesScolairesDataUpdateCoordinator) -> None:
+        """Parameters
+        ----------
+        coordinator : VacancesScolairesDataUpdateCoordinator
+
+        Returns:
+        -------
+        None
+        """
         config_type, target = get_entry_target(coordinator.config_entry)
         super().__init__(
             coordinator,
@@ -162,7 +225,12 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
         self._attr_name = f"{self._name_prefix} {target}".strip()
 
     async def async_added_to_hass(self) -> None:
-        """Register the daily update callback (23:30:05)."""
+        """Register the daily update callback (23:30:05).
+
+        Returns:
+        -------
+        None
+        """
         await super().async_added_to_hass()
 
         self.async_on_remove(
@@ -177,11 +245,24 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
 
     @callback
     def _handle_daily_update(self, now: datetime) -> None:
-        """Force state refresh at the configured time."""
+        """Force state refresh at the configured time.
+
+        Parameters
+        ----------
+        now : datetime
+
+        Returns:
+        -------
+        None
+        """
         self.async_write_ha_state()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        """Returns:
+        -------
+        dict[str | Any]
+        """
         if not self.coordinator.data:
             return {}
         data = self.coordinator.data
@@ -215,6 +296,10 @@ class VacancesScolairesSensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> str | None:
+        """Returns:
+        -------
+        str | None
+        """
         data = self.coordinator.data
         if not data:
             return None
@@ -235,6 +320,10 @@ class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> str | None:
+        """Returns:
+        -------
+        str | None
+        """
         if not self.coordinator.data:
             return None
         start_date_str = self.coordinator.data.get("start_date")
@@ -284,7 +373,12 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
 
     @property
     def native_value(self) -> int | None:
-        """Days before the holidays; 0 while on holidays; None if unknown."""
+        """Days before the holidays; 0 while on holidays; None if unknown.
+
+        Returns:
+        -------
+        int | None
+        """
         if not self.coordinator.data:
             return None
         period = parse_period(self.coordinator.data)
@@ -304,7 +398,12 @@ class VacancesScolairesJoursAvantProchainesSensor(VacancesScolairesSensorBase):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Attributes of the record the countdown is based on."""
+        """Attributes of the record the countdown is based on.
+
+        Returns:
+        -------
+        dict[str | Any]
+        """
         if not self.coordinator.data:
             return {}
         data = self.coordinator.data

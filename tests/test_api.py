@@ -27,7 +27,7 @@ class FakeResponse:
     async def __aenter__(self) -> FakeResponse:
         return self
 
-    async def __aexit__(self, *args: Any) -> bool:
+    async def __aexit__(self, *args: object) -> bool:
         return False
 
     async def json(self) -> Any:

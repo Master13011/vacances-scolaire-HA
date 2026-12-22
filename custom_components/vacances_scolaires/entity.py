@@ -20,7 +20,16 @@ from .coordinator import (
 
 
 def get_entry_target(entry: VacancesScolairesConfigEntry) -> tuple[str, str]:
-    """Return (config type, location or zone name) of a config entry."""
+    """Return (config type, location or zone name) of a config entry.
+
+    Parameters
+    ----------
+    entry : VacancesScolairesConfigEntry
+
+    Returns:
+    -------
+    tuple[str | str]
+    """
     config_type = entry.data.get(CONF_CONFIG_TYPE, CONFIG_TYPE_LOCATION)
     key = CONF_LOCATION if config_type == CONFIG_TYPE_LOCATION else CONF_ZONE
     return config_type, entry.data.get(key, "Unknown")
@@ -37,7 +46,17 @@ class VacancesScolairesEntity(
     def __init__(
         self, coordinator: VacancesScolairesDataUpdateCoordinator, unique_id: str
     ) -> None:
-        """Initialize the entity and attach it to the entry's device."""
+        """Initialize the entity and attach it to the entry's device.
+
+        Parameters
+        ----------
+        coordinator : VacancesScolairesDataUpdateCoordinator
+        unique_id : str
+
+        Returns:
+        -------
+        None
+        """
         super().__init__(coordinator)
         entry = coordinator.config_entry
         self._attr_unique_id = unique_id
