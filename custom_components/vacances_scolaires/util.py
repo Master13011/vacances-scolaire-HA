@@ -33,7 +33,7 @@ def normalize_text(text: str | None) -> str:
     ----------
     text : str | None
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -64,7 +64,7 @@ def sanitize_update_interval(value: Any) -> int:
     ----------
     value : Any
 
-    Returns:
+    Returns
     -------
     int
     """

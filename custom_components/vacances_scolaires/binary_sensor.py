@@ -36,7 +36,7 @@ async def async_setup_entry(
     entry : VacancesScolairesConfigEntry
     async_add_entities : AddEntitiesCallback
 
-    Returns:
+    Returns
     -------
     None
     """
@@ -51,11 +51,13 @@ class VacancesScolairesOnVacationBinarySensor(
     _attr_icon = "mdi:beach"
 
     def __init__(self, coordinator: VacancesScolairesDataUpdateCoordinator) -> None:
-        """Parameters
+        """Initialize the binary sensor.
+
+        Parameters
         ----------
         coordinator : VacancesScolairesDataUpdateCoordinator
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -66,7 +68,7 @@ class VacancesScolairesOnVacationBinarySensor(
     async def async_added_to_hass(self) -> None:
         """Re-evaluate every day at 23:30:05, like the other sensors.
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -83,11 +85,13 @@ class VacancesScolairesOnVacationBinarySensor(
 
     @callback
     def _handle_daily_update(self, now: datetime) -> None:
-        """Parameters
+        """Refresh the sensor state.
+
+        Parameters
         ----------
         now : datetime
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -95,7 +99,9 @@ class VacancesScolairesOnVacationBinarySensor(
 
     @property
     def is_on(self) -> bool | None:
-        """Returns:
+        """Return whether the school is on holiday.
+
+        Returns
         -------
         bool | None
         """

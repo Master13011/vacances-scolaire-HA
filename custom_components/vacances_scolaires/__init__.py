@@ -51,7 +51,7 @@ def _get_platforms(entry: VacancesScolairesConfigEntry) -> list[Platform]:
     ----------
     entry : VacancesScolairesConfigEntry
 
-    Returns:
+    Returns
     -------
     list[Platform]
     """
@@ -71,7 +71,7 @@ async def async_setup_entry(
     hass : HomeAssistant
     entry : VacancesScolairesConfigEntry
 
-    Returns:
+    Returns
     -------
     bool
     """
@@ -97,7 +97,7 @@ async def async_unload_entry(
     hass : HomeAssistant
     entry : VacancesScolairesConfigEntry
 
-    Returns:
+    Returns
     -------
     bool
     """

@@ -37,11 +37,13 @@ type VacancesScolairesConfigEntry = ConfigEntry[VacancesScolairesDataUpdateCoord
 
 
 def get_timezone(location: str) -> str:
-    """Parameters
+    """Return the timezone for a location.
+
+    Parameters
     ----------
     location : str
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -66,7 +68,7 @@ def traduire_mois(date_str: str) -> str:
     ----------
     date_str : str
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -112,7 +114,7 @@ def get_data_timezone(data: dict[str, Any]) -> str:
     ----------
     data : dict[str | Any]
 
-    Returns:
+    Returns
     -------
     str
     """
@@ -131,7 +133,7 @@ def get_reference_date(tz: ZoneInfo) -> date:
     ----------
     tz : ZoneInfo
 
-    Returns:
+    Returns
     -------
     date
     """
@@ -153,7 +155,7 @@ def is_on_vacation(start: datetime, end: datetime, tz: ZoneInfo) -> bool:
     end : datetime
     tz : ZoneInfo
 
-    Returns:
+    Returns
     -------
     bool
     """
@@ -179,7 +181,7 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         hass : HomeAssistant
         config_entry : VacancesScolairesConfigEntry
 
-        Returns:
+        Returns
         -------
         None
         """
@@ -200,11 +202,11 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from API endpoint.
 
-        Returns:
+        Returns
         -------
         dict[str | Any]
 
-        Raises:
+        Raises
         ------
         UpdateFailed
             Re-Raised from VacancesScolairesError

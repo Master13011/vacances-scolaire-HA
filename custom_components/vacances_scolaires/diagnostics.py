@@ -19,7 +19,7 @@ async def async_get_config_entry_diagnostics(
     hass : HomeAssistant
     entry : VacancesScolairesConfigEntry
 
-    Returns:
+    Returns
     -------
     dict[str | Any]
     """
