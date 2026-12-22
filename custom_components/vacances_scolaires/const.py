@@ -20,6 +20,14 @@ MAX_UPDATE_INTERVAL = 168
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
+# Images of the periods, served by the integration (folder "images")
+IMAGES_URL = "/vacances_scolaires/images"
+IMAGE_SCHOOL = "ecole"
+
+# Lovelace card, served by the integration (folder "frontend")
+FRONTEND_URL = "/vacances_scolaires/frontend"
+CARD_FILE = "vacances-scolaires-card.js"
+
 ATTRIBUTION = "Data provided by education.gouv.fr"
 
 ATTR_START_DATE = "start_date"

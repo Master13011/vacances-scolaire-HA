@@ -2,12 +2,28 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from typing import Any
 
 import voluptuous as vol
 
-from .const import DEFAULT_UPDATE_INTERVAL, MAX_UPDATE_INTERVAL, MIN_UPDATE_INTERVAL
+from .const import (
+    DEFAULT_UPDATE_INTERVAL,
+    IMAGE_SCHOOL,
+    MAX_UPDATE_INTERVAL,
+    MIN_UPDATE_INTERVAL,
+)
+
+# Word found in the description of the period -> image name
+_PERIOD_IMAGES = {
+    "toussaint": "toussaint",
+    "noel": "noel",
+    "hiver": "hiver",
+    "printemps": "printemps",
+    "paques": "printemps",
+    "ete": "ete",
+}
 
 
 def normalize_text(text: str | None) -> str:
@@ -26,6 +42,16 @@ def normalize_text(text: str | None) -> str:
     return (
         unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode("utf-8")
     ).lower()
+
+
+def get_period_image(description: str | None, on_vacation: bool | None) -> str:
+    """Return the image name for a period; the school one outside the holidays."""
+    if on_vacation:
+        words = set(re.findall(r"\w+", normalize_text(description)))
+        for word, image in _PERIOD_IMAGES.items():
+            if word in words:
+                return image
+    return IMAGE_SCHOOL
 
 
 def sanitize_update_interval(value: Any) -> int:
