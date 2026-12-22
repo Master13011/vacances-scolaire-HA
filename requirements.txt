@@ -8,3 +8,5 @@ black
 mypy
 pylint
 pytest-homeassistant-custom-component
+# habluetooth 10 retire recover_adapter, que le plugin de test remplace (à enlever quand le plugin suit)
+habluetooth<10
