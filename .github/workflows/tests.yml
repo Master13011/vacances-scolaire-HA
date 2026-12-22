@@ -29,9 +29,9 @@ jobs:
       - name: Installation des dépendances
         run: |
           if [[ "${{ matrix.python-version }}" == "3.13" ]]; then
-            python -m pip install -r requirements.txt pytest-homeassistant-custom-component>=0.13.316
+            python -m pip install -r requirements.txt "pytest-homeassistant-custom-component>=0.13.316"
           else
-            python -m pip install -r requirements.txt pytest-homeassistant-custom-component>=0.13.375
+            python -m pip install -r requirements.txt "pytest-homeassistant-custom-component>=0.13.375"
           fi
 
       - name: Lancement des tests

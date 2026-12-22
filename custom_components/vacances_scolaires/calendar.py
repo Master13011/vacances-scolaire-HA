@@ -1,7 +1,7 @@
 """Vacances Scolaires Calendar platform."""
 
 from __future__ import annotations
-from datetime import datetime
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 from typing import Any
 
@@ -75,10 +75,10 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
             # Convertir les dates en datetime et appliquer le fuseau horaire
             start_date = datetime.fromisoformat(
                 convert_to_iso_format(start_date_str, location)
-            ).astimezone(ZoneInfo(timezone))
+            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
             end_date = datetime.fromisoformat(
                 convert_to_iso_format(end_date_str, location)
-            ).astimezone(ZoneInfo(timezone))
+            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
 
             return CalendarEvent(
                 start=start_date,
@@ -105,10 +105,10 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
             # Convertir les dates en datetime et appliquer le fuseau horaire
             event_start = datetime.fromisoformat(
                 convert_to_iso_format(start_date_str, location)
-            ).astimezone(ZoneInfo(timezone))
+            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
             event_end = datetime.fromisoformat(
                 convert_to_iso_format(end_date_str, location)
-            ).astimezone(ZoneInfo(timezone))
+            ).replace(tzinfo=UTC).astimezone(ZoneInfo(timezone))
 
             if start_date <= event_end and end_date >= event_start:
                 event = CalendarEvent(
