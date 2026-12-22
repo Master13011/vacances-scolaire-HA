@@ -38,7 +38,29 @@ class VacancesScolairesNoDataError(VacancesScolairesError):
 async def _async_get_json(
     session: aiohttp.ClientSession, params: dict[str, str], context: str
 ) -> Any:
-    """GET the records endpoint and return the decoded JSON body."""
+    """GET the records endpoint and return the decoded JSON body.
+
+    Parameters
+    ----------
+    session : aiohttp.ClientSession
+    params : dict[str | str]
+    context : str
+
+    Returns:
+    -------
+    Any
+
+    Raises:
+    ------
+    VacancesScolairesApiError
+        If a certain condition is met.
+    VacancesScolairesApiError
+        If response.status != 200
+    VacancesScolairesApiError
+        Re-Raised from TimeoutError
+    VacancesScolairesNoDataError
+        If response.status == 400
+    """
     try:
         async with asyncio.timeout(API_TIMEOUT):
             async with session.get(API_URL, params=params) as response:
@@ -55,15 +77,28 @@ async def _async_get_json(
             "Timeout fetching Vacances Scolaires data"
         ) from err
     except (aiohttp.ClientError, ValueError) as err:
-        raise VacancesScolairesApiError(
-            f"Error communicating with API: {err}"
-        ) from err
+        raise VacancesScolairesApiError(f"Error communicating with API: {err}") from err
 
 
 async def _async_fetch_distinct(
     session: aiohttp.ClientSession, field: str
 ) -> list[str]:
-    """Return the distinct, non-empty values of a dataset field."""
+    """Return the distinct, non-empty values of a dataset field.
+
+    Parameters
+    ----------
+    session : aiohttp.ClientSession
+    field : str
+
+    Returns:
+    -------
+    list[str]
+
+    Raises:
+    ------
+    VacancesScolairesNoDataError
+        If not values
+    """
     data = await _async_get_json(
         session,
         {"select": field, "group_by": field, "limit": "100"},
@@ -81,7 +116,16 @@ async def _async_fetch_distinct(
 
 
 async def async_fetch_locations(session: aiohttp.ClientSession) -> list[str]:
-    """Return the sorted list of locations (academies) known by the API."""
+    """Return the sorted list of locations (academies) known by the API.
+
+    Parameters
+    ----------
+    session : aiohttp.ClientSession
+
+    Returns:
+    -------
+    list[str]
+    """
     return await _async_fetch_distinct(session, "location")
 
 
@@ -90,6 +134,14 @@ async def async_fetch_zones(session: aiohttp.ClientSession) -> list[str]:
 
     Zones listed in ``ZONE_OPTIONS`` come first, in that order (Zone A, B, C,
     Corse, overseas...), followed by any new zone alphabetically.
+
+    Parameters
+    ----------
+    session : aiohttp.ClientSession
+
+    Returns:
+    -------
+    list[str]
     """
     zones = await _async_fetch_distinct(session, "zones")
     return sorted(
@@ -113,6 +165,24 @@ async def async_fetch_records(
     All query parameters are passed through ``params`` so that the user
     supplied ``value`` is always URL-encoded and can never add or alter
     another query parameter.
+
+    Parameters
+    ----------
+    session : aiohttp.ClientSession
+    config_type : str
+    value : str
+    limit : int, optional, default 2
+
+    Returns:
+    -------
+    list[dict[str | Any]]
+
+    Raises:
+    ------
+    VacancesScolairesError
+        If field is None
+    VacancesScolairesNoDataError
+        If not results
     """
     field = _REFINE_FIELDS.get(config_type)
     if field is None:

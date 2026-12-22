@@ -135,8 +135,13 @@ async def test_get_events_containing_the_holidays(hass: HomeAssistant) -> None:
 async def test_get_events_outside_the_holidays(hass: HomeAssistant) -> None:
     calendar = _calendar()
 
-    assert await calendar.async_get_events(hass, _utc(2026, 9, 1), _utc(2026, 10, 1)) == []
-    assert await calendar.async_get_events(hass, _utc(2026, 12, 1), _utc(2026, 12, 31)) == []
+    assert (
+        await calendar.async_get_events(hass, _utc(2026, 9, 1), _utc(2026, 10, 1)) == []
+    )
+    assert (
+        await calendar.async_get_events(hass, _utc(2026, 12, 1), _utc(2026, 12, 31))
+        == []
+    )
 
 
 async def test_get_events_when_not_on_vacation(hass: HomeAssistant) -> None:

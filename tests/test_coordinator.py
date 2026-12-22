@@ -236,7 +236,10 @@ async def test_unknown_config_type_fails_the_update(hass: HomeAssistant) -> None
     entry.add_to_hass(hass)
     coordinator = VacancesScolairesDataUpdateCoordinator(hass, entry)
 
-    with patch(FETCH) as fetch, pytest.raises(UpdateFailed, match="Invalid configuration"):
+    with (
+        patch(FETCH) as fetch,
+        pytest.raises(UpdateFailed, match="Invalid configuration"),
+    ):
         await coordinator._async_update_data()
 
     fetch.assert_not_called()
@@ -244,7 +247,10 @@ async def test_unknown_config_type_fails_the_update(hass: HomeAssistant) -> None
 
 @pytest.mark.parametrize(
     "error",
-    [VacancesScolairesApiError("API is down"), VacancesScolairesNoDataError("API is down")],
+    [
+        VacancesScolairesApiError("API is down"),
+        VacancesScolairesNoDataError("API is down"),
+    ],
 )
 async def test_api_errors_become_update_failed(hass: HomeAssistant, error) -> None:
     entry = make_zone_entry("Zone C")

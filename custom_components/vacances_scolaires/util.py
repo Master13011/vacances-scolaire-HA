@@ -11,7 +11,16 @@ from .const import DEFAULT_UPDATE_INTERVAL, MAX_UPDATE_INTERVAL, MIN_UPDATE_INTE
 
 
 def normalize_text(text: str | None) -> str:
-    """Return the text lower-cased and without accents."""
+    """Return the text lower-cased and without accents.
+
+    Parameters
+    ----------
+    text : str | None
+
+    Returns:
+    -------
+    str
+    """
     if not text:
         return ""
     return (
@@ -24,6 +33,14 @@ def sanitize_update_interval(value: Any) -> int:
 
     Protects against invalid values already stored in existing config entries
     (0 or negative values would make the coordinator refresh in a tight loop).
+
+    Parameters
+    ----------
+    value : Any
+
+    Returns:
+    -------
+    int
     """
     try:
         hours = int(value)

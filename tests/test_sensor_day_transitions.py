@@ -145,10 +145,22 @@ def test_day_sensors_react_to_a_holiday_starting_tomorrow_relative_to_now():
 
     def french(moment: datetime) -> str:
         months = [
-            "janvier", "février", "mars", "avril", "mai", "juin", "juillet",
-            "août", "septembre", "octobre", "novembre", "décembre",
+            "janvier",
+            "février",
+            "mars",
+            "avril",
+            "mai",
+            "juin",
+            "juillet",
+            "août",
+            "septembre",
+            "octobre",
+            "novembre",
+            "décembre",
         ]
-        return f"{moment.day:02d} {months[moment.month - 1]} {moment.year} à 00:00:00 UTC"
+        return (
+            f"{moment.day:02d} {months[moment.month - 1]} {moment.year} à 00:00:00 UTC"
+        )
 
     today_midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     data = {

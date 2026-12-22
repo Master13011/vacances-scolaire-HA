@@ -12,7 +12,17 @@ from .coordinator import VacancesScolairesConfigEntry
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: VacancesScolairesConfigEntry
 ) -> dict[str, Any]:
-    """Return the config and the last data of the entry (nothing sensitive in it)."""
+    """Return the config and the last data of the entry (nothing sensitive in it).
+
+    Parameters
+    ----------
+    hass : HomeAssistant
+    entry : VacancesScolairesConfigEntry
+
+    Returns:
+    -------
+    dict[str | Any]
+    """
     coordinator = entry.runtime_data
     return {
         "entry": {"data": dict(entry.data), "options": dict(entry.options)},

@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
 
 from .const import CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
@@ -22,7 +21,16 @@ class VacancesScolairesOptionsFlowHandler(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the options."""
+        """Manage the options.
+
+        Parameters
+        ----------
+        user_input : dict[str | Any] | None, optional, default None
+
+        Returns:
+        -------
+        ConfigFlowResult
+        """
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
