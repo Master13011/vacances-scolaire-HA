@@ -1,0 +1,9 @@
+[MESSAGES CONTROL]
+# Désactivé aussi par Home Assistant Core
+disable =
+    too-many-ancestors,
+    too-many-locals
+
+[BASIC]
+# CONFIG_SCHEMA : nom imposé par Home Assistant
+good-names = i,j,k,_,CONFIG_SCHEMA

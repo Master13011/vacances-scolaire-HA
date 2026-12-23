@@ -10,9 +10,8 @@ from zoneinfo import ZoneInfo
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import UnitOfTime
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_time_change
 
 from .const import (
     ATTR_ANNEE_SCOLAIRE,
@@ -25,9 +24,6 @@ from .const import (
     ATTR_START_DATE,
     ATTR_START_DATETIME,
     ATTR_ZONE,
-    DAYS_SENSOR_HOUR,
-    DAYS_SENSOR_MINUTE,
-    DAYS_SENSOR_SECOND,
     DOMAIN,
     IMAGES_URL,
 )
@@ -38,8 +34,8 @@ from .coordinator import (
     get_reference_date,
     is_on_vacation,
 )
-from .entity import VacancesScolairesEntity, get_entry_target
-from .util import get_period_image
+from .entity import VacancesScolairesDailyRefreshEntity, get_entry_target
+from .util import convert_to_iso_format, get_period_image
 
 
 async def async_setup_entry(
@@ -68,41 +64,6 @@ async def async_setup_entry(
             VacancesScolairesJoursAvantProchainesSensor(coordinator),
         ]
     )
-
-
-def convert_to_iso_format(date_str: str) -> str:
-    """Convertit une date au format '28 mai 2025 à 22:00:00 UTC' en ISO '2025-05-28T22:00:00'.
-
-    Parameters
-    ----------
-    date_str : str
-
-    Returns
-    -------
-    str
-    """
-    mois = {
-        "janvier": "01",
-        "février": "02",
-        "mars": "03",
-        "avril": "04",
-        "mai": "05",
-        "juin": "06",
-        "juillet": "07",
-        "août": "08",
-        "septembre": "09",
-        "octobre": "10",
-        "novembre": "11",
-        "décembre": "12",
-    }
-
-    parts = date_str.split(" ")
-    if len(parts) < 6:
-        return ""
-
-    day, month_str, year, _, time_str, _ = parts
-    month = mois.get(month_str.lower(), "01")
-    return f"{year}-{month}-{day}T{time_str}"
 
 
 def parse_period(data: dict[str, Any]) -> tuple[datetime, datetime] | None:
@@ -197,7 +158,7 @@ def get_on_vacation(data: dict[str, Any]) -> bool | None:
     return is_on_vacation(*period, ZoneInfo(get_data_timezone(data)))
 
 
-class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
+class VacancesScolairesSensorBase(VacancesScolairesDailyRefreshEntity, SensorEntity):
     """Common behaviour of the Vacances Scolaires sensors."""
 
     # Suffix appended to the historical unique_id (kept unchanged so that
@@ -227,39 +188,6 @@ class VacancesScolairesSensorBase(VacancesScolairesEntity, SensorEntity):
             f"{DOMAIN}_{config_type}_{target}{self._unique_id_suffix}",
         )
         self._attr_name = f"{self._name_prefix} {target}".strip()
-
-    async def async_added_to_hass(self) -> None:
-        """Register the daily update callback (23:30:05).
-
-        Returns
-        -------
-        None
-        """
-        await super().async_added_to_hass()
-
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass,
-                self._handle_daily_update,
-                hour=DAYS_SENSOR_HOUR,
-                minute=DAYS_SENSOR_MINUTE,
-                second=DAYS_SENSOR_SECOND,
-            )
-        )
-
-    @callback
-    def _handle_daily_update(self, now: datetime) -> None:
-        """Force state refresh at the configured time.
-
-        Parameters
-        ----------
-        now : datetime
-
-        Returns
-        -------
-        None
-        """
-        self.async_write_ha_state()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

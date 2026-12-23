@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -11,6 +15,9 @@ from .const import (
     CONF_LOCATION,
     CONF_ZONE,
     CONFIG_TYPE_LOCATION,
+    DAYS_SENSOR_HOUR,
+    DAYS_SENSOR_MINUTE,
+    DAYS_SENSOR_SECOND,
     DOMAIN,
 )
 from .coordinator import (
@@ -66,3 +73,40 @@ class VacancesScolairesEntity(
             manufacturer="Master13011",
             model="API",
         )
+
+
+class VacancesScolairesDailyRefreshEntity(VacancesScolairesEntity):
+    """Entity whose state is rewritten every day at 23:30:05."""
+
+    async def async_added_to_hass(self) -> None:
+        """Register the daily update callback (23:30:05).
+
+        Returns
+        -------
+        None
+        """
+        await super().async_added_to_hass()
+
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass,
+                self._handle_daily_update,
+                hour=DAYS_SENSOR_HOUR,
+                minute=DAYS_SENSOR_MINUTE,
+                second=DAYS_SENSOR_SECOND,
+            )
+        )
+
+    @callback
+    def _handle_daily_update(self, now: datetime) -> None:  # pylint: disable=unused-argument
+        """Force state refresh at the configured time.
+
+        Parameters
+        ----------
+        now : datetime
+
+        Returns
+        -------
+        None
+        """
+        self.async_write_ha_state()

@@ -237,7 +237,7 @@ async def test_day_sensors_register_a_refresh_at_23_30_05(
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.sensor.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_time_change"
     ) as track:
         await sensor.async_added_to_hass()
 
@@ -405,7 +405,7 @@ async def test_days_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.sensor.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_time_change"
     ) as track:
         await sensor.async_added_to_hass()
 
@@ -499,7 +499,7 @@ async def test_main_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.sensor.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_time_change"
     ) as track:
         await sensor.async_added_to_hass()
 

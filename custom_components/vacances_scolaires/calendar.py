@@ -18,48 +18,9 @@ from .coordinator import (
     get_timezone,
 )
 from .entity import VacancesScolairesEntity, get_entry_target
+from .util import convert_to_iso_format
 
 
-# Fonction pour convertir la date dans le bon format et ajouter un fuseau horaire
-def convert_to_iso_format(date_str: str, location: str | None = None) -> str:
-    # Créer un dictionnaire pour les mois en français
-    """Convert a French date string to ISO 8601 format.
-
-    Parameters
-    ----------
-    date_str : str
-    location : str | None, optional, default None
-
-    Returns
-    -------
-    str
-    """
-    mois = {
-        "janvier": "01",
-        "février": "02",
-        "mars": "03",
-        "avril": "04",
-        "mai": "05",
-        "juin": "06",
-        "juillet": "07",
-        "août": "08",
-        "septembre": "09",
-        "octobre": "10",
-        "novembre": "11",
-        "décembre": "12",
-    }
-
-    # Extraire les parties de la date
-    day, month_str, year, _, time_str, _ = date_str.split(" ")
-
-    # Convertir le mois en chiffre
-    month = mois[month_str.lower()]
-
-    # Créer la chaîne avec le format ISO attendu
-    iso_format_date = f"{year}-{month}-{day}T{time_str}"
-
-    # Retourner la date au format ISO
-    return iso_format_date
 
 
 class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
@@ -104,12 +65,12 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
             start_date = (
-                datetime.fromisoformat(convert_to_iso_format(start_date_str, location))
+                datetime.fromisoformat(convert_to_iso_format(start_date_str))
                 .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo(timezone))
             )
             end_date = (
-                datetime.fromisoformat(convert_to_iso_format(end_date_str, location))
+                datetime.fromisoformat(convert_to_iso_format(end_date_str))
                 .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo(timezone))
             )
@@ -149,12 +110,12 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
             event_start = (
-                datetime.fromisoformat(convert_to_iso_format(start_date_str, location))
+                datetime.fromisoformat(convert_to_iso_format(start_date_str))
                 .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo(timezone))
             )
             event_end = (
-                datetime.fromisoformat(convert_to_iso_format(end_date_str, location))
+                datetime.fromisoformat(convert_to_iso_format(end_date_str))
                 .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo(timezone))
             )
