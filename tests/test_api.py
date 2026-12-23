@@ -24,7 +24,7 @@ class FakeResponse:
         self.status = status
         self._payload = payload
 
-    async def __aenter__(self) -> FakeResponse:
+    async def __aenter__(self) -> FakeResponse:  # noqa: PYI034
         return self
 
     async def __aexit__(self, *args: object) -> bool:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import aiohttp
 
@@ -200,4 +200,4 @@ async def async_fetch_records(
     results = data.get("results") if isinstance(data, dict) else None
     if not results:
         raise VacancesScolairesNoDataError(f"No data for {field}: {value}")
-    return results
+    return cast("list[dict[str, Any]]", results)

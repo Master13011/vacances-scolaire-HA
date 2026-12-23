@@ -41,12 +41,13 @@ from .const import (
     DOMAIN,
     ZONE_OPTIONS,
 )
+from .options_flow import VacancesScolairesOptionsFlowHandler
 from .util import UPDATE_INTERVAL_VALIDATOR, normalize_text
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
+class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable=abstract-method
     """Handle a config flow for Vacances Scolaires."""
 
     VERSION = 1
@@ -251,6 +252,4 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):
         -------
         OptionsFlow
         """
-        from .options_flow import VacancesScolairesOptionsFlowHandler
-
         return VacancesScolairesOptionsFlowHandler()

@@ -1,6 +1,7 @@
 {
   "domain": "vacances_scolaires",
   "name": "Vacances Scolaires Integration",
+  "categories": ["productivity_information.calendars_todos"],
   "codeowners": [
     "@Master13011"
   ],

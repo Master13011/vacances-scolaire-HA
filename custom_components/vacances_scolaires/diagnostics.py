@@ -1,5 +1,7 @@
 """Diagnostics of the Vacances Scolaires integration."""
 
+# pylint: disable=unused-argument  # signatures imposées par Home Assistant
+
 from __future__ import annotations
 
 from typing import Any

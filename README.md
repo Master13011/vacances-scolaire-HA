@@ -188,12 +188,14 @@ Tous les capteurs se rafraîchissent à **23:30:05** (heure locale de votre zone
 
 Exemple avec les vacances de Noël 2026 (du samedi 19 décembre au dimanche 3 janvier inclus, reprise le lundi 4) :
 
-| Moment | Vacances Scolaires | Jours avant prochaines vacances |
-| --- | --- | --- |
-| Vendredi 18 décembre, 23:29 | `Work` | 1 |
-| Vendredi 18 décembre, 23:31 | `Holidays` | 0 |
-| Dimanche 3 janvier, 23:29 | `Holidays` | 0 |
-| Dimanche 3 janvier, 23:31 | `Work` | inconnu jusqu'au prochain rafraîchissement de l'API |
+| Moment | Vacances Scolaires | Aujourd'hui | Demain | Jours avant prochaines vacances |
+| --- | --- | --- | --- | --- |
+| Vendredi 18 décembre, 23:29 | `Work` | `Pas en vacances` | `En vacances` | 1 |
+| Vendredi 18 décembre, 23:31 | `Holidays` | `En vacances` | `En vacances` | 0 |
+| Dimanche 3 janvier, 23:29 | `Holidays` | `En vacances` | `Pas en vacances` | 0 |
+| Dimanche 3 janvier, 23:31 | `Work` | `Pas en vacances` | `Pas en vacances` | inconnu jusqu'au prochain rafraîchissement de l'API |
+
+> Après 23:30, **Aujourd'hui** désigne donc le jour suivant, et **Demain** le surlendemain.
 
 Les calculs se font à partir des attributs `start_date` et `end_date`, sans requête supplémentaire. L'API n'est interrogée qu'à l'intervalle que vous avez choisi.
 

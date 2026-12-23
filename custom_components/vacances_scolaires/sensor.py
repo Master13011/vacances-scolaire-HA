@@ -1,5 +1,7 @@
 """Sensor platform of the Vacances Scolaires integration."""
 
+# pylint: disable=unused-argument  # signatures imposées par Home Assistant
+
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -148,8 +150,8 @@ def get_remaining_days(data: dict[str, Any], day_offset: int = 0) -> int | None:
     """Days of the period left from the checked day, up to the return to school.
 
     The checked day is today + ``day_offset`` (0 for today, 1 for tomorrow) and
-    counts in the result (from 23:30:05, the next day counts as "today"). Before the start of the holidays, this is the total
-    length of the period. Computed from the start/end attributes only.
+    counts in the result (from 23:30:05, the next day counts as "today"). Before the start of the
+    holidays, this is the total length of the period. Computed from the start/end attributes only.
 
     Parameters
     ----------
@@ -328,23 +330,24 @@ class VacancesScolairesDaySensor(VacancesScolairesSensorBase):
     def native_value(self) -> str | None:
         """Return whether the given day is a holiday.
 
+        The day is relative to the reference day, which moves to the next day
+        at 23:30:05 (local time of the location), like the other sensors.
+
         Returns
         -------
         str | None
         """
         if not self.coordinator.data:
             return None
-        start_date_str = self.coordinator.data.get("start_date")
-        end_date_str = self.coordinator.data.get("end_date")
-        if not isinstance(start_date_str, str) or not isinstance(end_date_str, str):
+        period = parse_period(self.coordinator.data)
+        if period is None:
             return None
-        try:
-            start_date = datetime.fromisoformat(convert_to_iso_format(start_date_str))
-            end_date = datetime.fromisoformat(convert_to_iso_format(end_date_str))
-        except ValueError:
-            return None
-        target = datetime.now() + timedelta(days=self._day_offset)
-        return "En vacances" if start_date <= target <= end_date else "Pas en vacances"
+
+        tz = ZoneInfo(get_data_timezone(self.coordinator.data))
+        target = get_reference_date(tz) + timedelta(days=self._day_offset)
+        start = period[0].astimezone(tz).date()
+        end = period[1].astimezone(tz).date()  # jour de la reprise
+        return "En vacances" if start <= target < end else "Pas en vacances"
 
 
 class VacancesScolairesAujourdHuiSensor(VacancesScolairesDaySensor):

@@ -19,6 +19,7 @@ from custom_components.vacances_scolaires.sensor import (
 )
 
 from .common import make_entry, make_zone_entry
+from .device_info import device_value
 
 DATA = {
     "state": "Zone C - Holidays",
@@ -101,8 +102,10 @@ def test_sensors_share_the_device_and_attribution():
         VacancesScolairesAujourdHuiSensor(coordinator),
         VacancesScolairesDemainSensor(coordinator),
     ):
-        assert (DOMAIN, entry.entry_id) in sensor.device_info["identifiers"]
-        assert sensor.device_info["name"] == "Vacances Scolaires"
+        assert (DOMAIN, entry.entry_id) in device_value(
+            sensor.device_info, "identifiers"
+        )
+        assert device_value(sensor.device_info, "name") == "Vacances Scolaires"
         assert sensor.has_entity_name is True
         assert sensor.attribution == ATTRIBUTION
 
@@ -158,10 +161,10 @@ def test_today_and_tomorrow_during_the_holidays():
 
 
 def test_tomorrow_is_after_the_end_of_the_holidays():
-    """The holidays end on the 14th at 22:00: the 15th is a school day."""
+    """The 14th is the return to school: it is not a holiday."""
     coordinator = _coordinator(make_entry(), DATA)
 
-    with freeze_time("2026-11-14 12:00:00"):
+    with freeze_time("2026-11-13 12:00:00"):
         assert VacancesScolairesAujourdHuiSensor(coordinator).native_value == (
             "En vacances"
         )
@@ -173,7 +176,7 @@ def test_tomorrow_is_after_the_end_of_the_holidays():
 def test_tomorrow_is_the_first_day_of_the_holidays():
     coordinator = _coordinator(make_entry(), DATA)
 
-    with freeze_time("2026-11-07 23:00:00"):
+    with freeze_time("2026-11-07 12:00:00"):
         assert VacancesScolairesAujourdHuiSensor(coordinator).native_value == (
             "Pas en vacances"
         )
