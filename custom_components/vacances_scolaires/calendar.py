@@ -21,8 +21,6 @@ from .entity import VacancesScolairesEntity, get_entry_target
 from .util import convert_to_iso_format
 
 
-
-
 class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
     """Vacances Scolaires Calendar class."""
 
