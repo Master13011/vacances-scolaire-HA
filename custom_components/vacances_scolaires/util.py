@@ -78,3 +78,38 @@ def sanitize_update_interval(value: Any) -> int:
 UPDATE_INTERVAL_VALIDATOR = vol.All(
     vol.Coerce(int), vol.Range(min=MIN_UPDATE_INTERVAL, max=MAX_UPDATE_INTERVAL)
 )
+
+
+def convert_to_iso_format(date_str: str) -> str:
+    """Convertit une date au format '28 mai 2025 à 22:00:00 UTC' en ISO '2025-05-28T22:00:00'.
+
+    Parameters
+    ----------
+    date_str : str
+
+    Returns
+    -------
+    str
+    """
+    mois = {
+        "janvier": "01",
+        "février": "02",
+        "mars": "03",
+        "avril": "04",
+        "mai": "05",
+        "juin": "06",
+        "juillet": "07",
+        "août": "08",
+        "septembre": "09",
+        "octobre": "10",
+        "novembre": "11",
+        "décembre": "12",
+    }
+
+    parts = date_str.split(" ")
+    if len(parts) < 6:
+        return ""
+
+    day, month_str, year, _, time_str, _ = parts
+    month = mois.get(month_str.lower(), "01")
+    return f"{year}-{month}-{day}T{time_str}"
