@@ -17,6 +17,7 @@ from custom_components.vacances_scolaires.calendar import (
 from custom_components.vacances_scolaires.const import DOMAIN
 
 from .common import make_entry
+from .device_info import device_value
 
 DATA = {
     "on_vacation": True,
@@ -61,7 +62,7 @@ def test_calendar_identity():
     assert calendar.unique_id == f"{entry.entry_id}_calendar"
     assert calendar.name == "Paris"
     assert calendar.has_entity_name is True
-    assert (DOMAIN, entry.entry_id) in calendar.device_info["identifiers"]
+    assert (DOMAIN, entry.entry_id) in device_value(calendar.device_info, "identifiers")
 
 
 # --- current event -----------------------------------------------------------

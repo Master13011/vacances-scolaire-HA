@@ -1,5 +1,7 @@
 """Vacances Scolaires Calendar platform."""
 
+# pylint: disable=unused-argument  # signatures imposées par Home Assistant
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

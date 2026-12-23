@@ -40,7 +40,9 @@ def no_real_setup():
         yield
 
 
-async def _start(hass: HomeAssistant, config_type: str) -> dict[str, Any]:
+async def _start(
+    hass: HomeAssistant, config_type: str
+) -> config_entries.ConfigFlowResult:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -51,7 +53,7 @@ async def _start(hass: HomeAssistant, config_type: str) -> dict[str, Any]:
     )
 
 
-def _field(result: dict[str, Any], name: str) -> Any:
+def _field(result: config_entries.ConfigFlowResult, name: str) -> Any:
     """Return the validator/selector of a form field."""
     for key, value in result["data_schema"].schema.items():
         if key == name:

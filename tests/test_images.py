@@ -50,11 +50,16 @@ async def test_images_and_card_are_served_by_the_integration(frontend_loaded):
     hass.http.async_register_static_paths = AsyncMock()
 
     with patch.object(
-        integration, "async_get_integration", AsyncMock(return_value=MagicMock(version="1.2.3"))
+        integration,
+        "async_get_integration",
+        AsyncMock(return_value=MagicMock(version="1.2.3")),
     ):
         assert await integration.async_setup(hass, {})
 
-    paths = {c.url_path: Path(c.path) for c in hass.http.async_register_static_paths.call_args.args[0]}
+    paths = {
+        c.url_path: Path(c.path)
+        for c in hass.http.async_register_static_paths.call_args.args[0]
+    }
     assert paths == {
         "/vacances_scolaires/images": IMAGES,
         "/vacances_scolaires/frontend": IMAGES.parent / "frontend",
