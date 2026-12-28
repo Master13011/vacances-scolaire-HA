@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13", "3.14"]
+        python-version: ["3.14"]
 
     steps:
       - name: Checkout du dépôt
@@ -27,12 +27,7 @@ jobs:
           allow-prereleases: true
 
       - name: Installation des dépendances
-        run: |
-          if [[ "${{ matrix.python-version }}" == "3.13" ]]; then
-            python -m pip install -r requirements.txt "pytest-homeassistant-custom-component>=0.13.316"
-          else
-            python -m pip install -r requirements.txt "pytest-homeassistant-custom-component>=0.13.375"
-          fi
+        run: python -m pip install -r requirements.txt
 
       - name: Lancement des tests
         run: pytest -q

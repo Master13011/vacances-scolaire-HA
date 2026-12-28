@@ -2,7 +2,7 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Master13011&repository=vacances-scolaire-HA&category=integration)
 [![GitHub release](https://img.shields.io/github/v/release/Master13011/vacances-scolaire-HA)](https://github.com/Master13011/vacances-scolaire-HA/releases)
-![Home Assistant](https://img.shields.io/badge/Home--Assistant-2025.8+-blue?logo=home-assistant)
+![Home Assistant](https://img.shields.io/badge/Home--Assistant-2026.11+-blue?logo=home-assistant)
 ![Custom Component](https://img.shields.io/badge/Custom%20Component-oui-orange)
 ![Licence MIT](https://img.shields.io/badge/Licence-MIT-green)
 
@@ -39,7 +39,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 
 ## Installation
 
-> Nécessite Home Assistant **2025.8** ou plus récent.
+> Nécessite Home Assistant **2026.11** ou plus récent.
 
 L'intégration est disponible dans HACS (Home Assistant Community Store).
 
