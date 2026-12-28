@@ -1,7 +1,7 @@
 # Tests — Intégration Vacances Scolaires pour Home Assistant
 
 Ce document décrit les tests automatisés de l'intégration `vacances_scolaires`.
-Ils sont placés dans le dossier `tests/` et s'exécutent avec **pytest** et `pytest-homeassistant-custom-component`.
+Ils sont placés dans le dossier `tests/` et s'exécutent avec **pytest** et `pytest-homeassistant`.
 
 ## Principes
 
