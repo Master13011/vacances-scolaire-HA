@@ -1,0 +1,9 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Caches d'outils de test et de typage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
