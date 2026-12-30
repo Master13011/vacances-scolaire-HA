@@ -29,7 +29,8 @@
     },
     "error": {
       "cannot_connect": "Échec de connexion à l'API education.gouv.fr",
-      "location_not_found": "Aucun calendrier scolaire trouvé pour cette localisation. Vérifiez l'orthographe."
+      "location_not_found": "Aucun calendrier scolaire trouvé pour cette localisation. Vérifiez l'orthographe.",
+      "no_upcoming_data": "L'API ne fournit aucune date de vacances à venir pour cette localisation ou cette zone. Réessayez plus tard."
     },
     "abort": {
       "already_configured": "Cette configuration existe déjà"

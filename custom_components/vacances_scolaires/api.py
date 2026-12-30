@@ -23,6 +23,8 @@ _REFINE_FIELDS = {
     CONFIG_TYPE_ZONE: "zones",
 }
 
+_ZONE_ALIASES = {"Polynésie française": "Polynésie"}
+
 
 class VacancesScolairesError(Exception):
     """Base error of the integration's API client."""
@@ -191,6 +193,9 @@ async def async_fetch_records(
     if field is None:
         raise VacancesScolairesError(f"Invalid configuration type: {config_type}")
 
+    api_value = (
+        _ZONE_ALIASES.get(value, value) if config_type == CONFIG_TYPE_ZONE else value
+    )
     today = (
         datetime.now(ZoneInfo(timezone_name)).date() if timezone_name else date.today()
     )
@@ -198,10 +203,10 @@ async def async_fetch_records(
         "where": f"end_date>=date'{today.isoformat()}'",
         "order_by": "start_date ASC",
         "limit": str(limit),
-        "refine": f"{field}:{value}",
+        "refine": f"{field}:{api_value}",
     }
 
-    data = await _async_get_json(session, params, f"{field}: {value}")
+    data = await _async_get_json(session, params, f"{field}: {api_value}")
 
     results = data.get("results") if isinstance(data, dict) else None
     if not results:

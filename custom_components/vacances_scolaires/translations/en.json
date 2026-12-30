@@ -29,7 +29,8 @@
     },
     "error": {
       "cannot_connect": "Failed to connect to the education.gouv.fr API",
-      "location_not_found": "No school calendar found for this location. Check the spelling."
+      "location_not_found": "No school calendar found for this location. Check the spelling.",
+      "no_upcoming_data": "The API has no upcoming school holiday dates for this location or zone. Check back later."
     },
     "abort": {
       "already_configured": "This configuration already exists"

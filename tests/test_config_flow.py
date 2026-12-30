@@ -138,6 +138,27 @@ async def test_unknown_location_shows_an_error(hass: HomeAssistant) -> None:
     assert result["errors"] == {CONF_LOCATION: "location_not_found"}
 
 
+async def test_known_location_without_upcoming_data_is_not_reported_as_missing(
+    hass: HomeAssistant,
+) -> None:
+    location = "Nouvelle Calédonie"
+    with (
+        patch(f"{CF}.async_fetch_locations", return_value=[location]),
+        patch(
+            f"{CF}.async_fetch_records",
+            side_effect=VacancesScolairesNoDataError("no upcoming records"),
+        ),
+    ):
+        result = await _start(hass, "location")
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_LOCATION: location, CONF_UPDATE_INTERVAL: 12},
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_upcoming_data"}
+
+
 async def test_api_down_during_validation_shows_cannot_connect(
     hass: HomeAssistant,
 ) -> None:
@@ -247,7 +268,10 @@ async def test_zone_dropdown_is_filled_from_the_api(hass: HomeAssistant) -> None
 
 
 async def test_zone_flow_creates_the_entry(hass: HomeAssistant) -> None:
-    with patch(f"{CF}.async_fetch_zones", return_value=ZONES):
+    with (
+        patch(f"{CF}.async_fetch_zones", return_value=ZONES),
+        patch(f"{CF}.async_fetch_records", return_value=[{}]),
+    ):
         result = await _start(hass, "zone")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -265,8 +289,11 @@ async def test_zone_flow_creates_the_entry(hass: HomeAssistant) -> None:
 
 
 async def test_zone_falls_back_to_the_builtin_list(hass: HomeAssistant) -> None:
-    with patch(
-        f"{CF}.async_fetch_zones", side_effect=VacancesScolairesApiError("down")
+    with (
+        patch(
+            f"{CF}.async_fetch_zones", side_effect=VacancesScolairesApiError("down")
+        ),
+        patch(f"{CF}.async_fetch_records", return_value=[{}]),
     ):
         result = await _start(hass, "zone")
         assert result["step_id"] == "zone"
@@ -281,13 +308,36 @@ async def test_zone_falls_back_to_the_builtin_list(hass: HomeAssistant) -> None:
 
 async def test_same_zone_cannot_be_added_twice(hass: HomeAssistant) -> None:
     make_zone_entry("Zone C").add_to_hass(hass)
-    with patch(f"{CF}.async_fetch_zones", return_value=ZONES):
+    with (
+        patch(f"{CF}.async_fetch_zones", return_value=ZONES),
+        patch(f"{CF}.async_fetch_records", return_value=[{}]),
+    ):
         result = await _start(hass, "zone")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_ZONE: "Zone C", CONF_UPDATE_INTERVAL: 12}
         )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_zone_without_upcoming_data_shows_a_specific_error(
+    hass: HomeAssistant,
+) -> None:
+    zone = "Nouvelle Calédonie"
+    with (
+        patch(f"{CF}.async_fetch_zones", return_value=[zone]),
+        patch(
+            f"{CF}.async_fetch_records",
+            side_effect=VacancesScolairesNoDataError("no upcoming records"),
+        ),
+    ):
+        result = await _start(hass, "zone")
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ZONE: zone, CONF_UPDATE_INTERVAL: 12}
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_upcoming_data"}
 
 
 async def test_unknown_zone_is_refused(hass: HomeAssistant) -> None:

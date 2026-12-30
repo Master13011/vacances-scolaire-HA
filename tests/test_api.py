@@ -89,6 +89,13 @@ async def test_fetch_records_builds_query_for_zone() -> None:
     assert session.kwargs["params"]["limit"] == "1"
 
 
+async def test_fetch_records_maps_the_legacy_polynesia_zone_name() -> None:
+    session = ok({"results": [{}]})
+    await async_fetch_records(session, "zone", "Polynésie française")
+
+    assert session.kwargs["params"]["refine"] == "zones:Polynésie"
+
+
 @freeze_time("2026-01-01 02:00:00+00:00")
 async def test_fetch_records_uses_the_target_timezone_date() -> None:
     session = ok({"results": [{}]})

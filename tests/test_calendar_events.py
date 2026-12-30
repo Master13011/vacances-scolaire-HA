@@ -103,7 +103,7 @@ def test_event_is_the_next_holidays_when_working():
     [
         ("Guadeloupe", "America/Guadeloupe"),
         ("Réunion", "Indian/Reunion"),
-        ("Polynésie française", "Pacific/Tahiti"),
+        ("Polynésie", "Pacific/Tahiti"),
     ],
 )
 def test_event_uses_the_timezone_of_overseas_locations(location, timezone):

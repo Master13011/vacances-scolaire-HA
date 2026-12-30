@@ -28,6 +28,7 @@ pytest -q
 |---|---|
 | Résultats | `async_fetch_records` renvoie la liste `results`. |
 | Requête localisation / zone | Paramètres `where`, `order_by`, `limit`, `refine` ; `refine = location:Paris` ou `zones:Zone A` ; tri `start_date ASC` ; limite par défaut 2 et limite personnalisable ; filtre `end_date>=date'…'` calculé dans le fuseau de la ville/zone ciblée. |
+| Compatibilité des libellés | L'ancien libellé de zone `Polynésie française` est converti en `Polynésie`, nom utilisé par l'API. |
 | Sécurité | Une valeur malveillante (`Paris&where=1=1&limit=999`) reste confinée dans le paramètre `refine` et n'est jamais ajoutée à l'URL ; la vérification SSL n'est pas désactivée. |
 | Erreurs | Type de configuration inconnu → `VacancesScolairesError` ; aucun résultat, clé `results` absente ou HTTP 400 → `VacancesScolairesNoDataError` ; HTTP 500, erreur réseau, timeout ou JSON invalide → `VacancesScolairesApiError`. |
 | Distinction des erreurs | `NoDataError` et `ApiError` ne dérivent pas l'une de l'autre (le config flow les signale différemment). |
@@ -39,10 +40,10 @@ pytest -q
 | Domaine | Ce qui est vérifié |
 |---|---|
 | Localisation | La liste déroulante est alimentée par l'API ; création de l'entrée (titre, données, `unique_id = location_paris`) ; repli sur un champ texte libre (valeur nettoyée de ses espaces) si la liste est indisponible. |
-| Erreurs de saisie | Localisation introuvable → erreur `location_not_found` ; API indisponible pendant la validation → erreur `cannot_connect` ; le formulaire se rétablit et aboutit après une erreur. |
+| Erreurs de saisie | Localisation introuvable → erreur `location_not_found` ; cible connue mais sans calendrier à venir → erreur `no_upcoming_data` ; API indisponible → `cannot_connect` ; le formulaire se rétablit après une erreur. |
 | Doublons | Même localisation refusée (`already_configured`), y compris en ignorant la casse, les accents et les espaces (`"  PARIS "`). |
 | Validation | Intervalle hors plage (0, -1, 169) refusé ; localisation hors de la liste refusée. |
-| Zone | Liste alimentée par l'API ; création de l'entrée (`unique_id = zone_zone b`) ; repli sur la liste intégrée `ZONE_OPTIONS` si l'API est indisponible ; doublon refusé ; zone inconnue refusée ; intervalle hors plage refusé. |
+| Zone | Liste alimentée par l'API ; validation qu'un calendrier à venir existe avant création ; création de l'entrée (`unique_id = zone_zone b`) ; repli sur `ZONE_OPTIONS` si la liste API est indisponible ; doublon refusé ; zone inconnue refusée ; intervalle hors plage refusé. |
 | Étape initiale | Aucune option `verify_ssl` n'est proposée. |
 
 ### `test_options_flow.py` — options
