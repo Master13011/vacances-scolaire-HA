@@ -41,6 +41,7 @@ from .const import (
     DOMAIN,
     ZONE_OPTIONS,
 )
+from .coordinator import get_timezone
 from .options_flow import VacancesScolairesOptionsFlowHandler
 from .util import UPDATE_INTERVAL_VALIDATOR, normalize_text
 
@@ -127,10 +128,17 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable
             try:
                 # Always checked, even with the dropdown (cheap and safe)
                 await async_fetch_records(
-                    session, CONFIG_TYPE_LOCATION, location, limit=1
+                    session,
+                    CONFIG_TYPE_LOCATION,
+                    location,
+                    limit=1,
+                    timezone_name=get_timezone(location),
                 )
             except VacancesScolairesNoDataError:
-                errors[CONF_LOCATION] = "location_not_found"
+                if location in (self._locations or []):
+                    errors["base"] = "no_upcoming_data"
+                else:
+                    errors[CONF_LOCATION] = "location_not_found"
             except VacancesScolairesApiError as err:
                 _LOGGER.debug("Cannot validate location %s: %s", location, err)
                 errors["base"] = "cannot_connect"
@@ -200,6 +208,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable
         -------
         ConfigFlowResult
         """
+        errors: dict[str, str] = {}
         if self._zones is None:
             try:
                 self._zones = await async_fetch_zones(
@@ -213,12 +222,28 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable
 
         if user_input is not None:
             zone = user_input[CONF_ZONE]
-            await self.async_set_unique_id(f"{CONFIG_TYPE_ZONE}_{normalize_text(zone)}")
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=f"Vacances Scolaires ({zone})",
-                data={**user_input, CONF_CONFIG_TYPE: CONFIG_TYPE_ZONE},
-            )
+            try:
+                await async_fetch_records(
+                    async_get_clientsession(self.hass),
+                    CONFIG_TYPE_ZONE,
+                    zone,
+                    limit=1,
+                    timezone_name=get_timezone(zone),
+                )
+            except VacancesScolairesNoDataError:
+                errors["base"] = "no_upcoming_data"
+            except VacancesScolairesApiError as err:
+                _LOGGER.debug("Cannot validate zone %s: %s", zone, err)
+                errors["base"] = "cannot_connect"
+            else:
+                await self.async_set_unique_id(
+                    f"{CONFIG_TYPE_ZONE}_{normalize_text(zone)}"
+                )
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Vacances Scolaires ({zone})",
+                    data={**user_input, CONF_CONFIG_TYPE: CONFIG_TYPE_ZONE},
+                )
 
         return self.async_show_form(
             step_id="zone",
@@ -237,6 +262,7 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable
                     vol.Optional(CONF_CREATE_CALENDAR, default=False): bool,
                 }
             ),
+            errors=errors,
         )
 
     @staticmethod

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import datetime
 from typing import Any
 
 import voluptuous as vol
@@ -106,10 +107,17 @@ def convert_to_iso_format(date_str: str) -> str:
         "décembre": "12",
     }
 
-    parts = date_str.split(" ")
-    if len(parts) < 6:
+    parts = date_str.split()
+    if len(parts) != 6:
         return ""
 
-    day, month_str, year, _, time_str, _ = parts
-    month = mois.get(month_str.lower(), "01")
-    return f"{year}-{month}-{day}T{time_str}"
+    day, month_str, year, separator, time_str, timezone = parts
+    month = mois.get(month_str.lower())
+    if month is None or separator != "à" or timezone != "UTC":
+        return ""
+    iso_date = f"{year}-{month}-{day}T{time_str}"
+    try:
+        datetime.fromisoformat(iso_date)
+    except ValueError:
+        return ""
+    return iso_date

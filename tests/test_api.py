@@ -6,6 +6,7 @@ from typing import Any
 
 import aiohttp
 import pytest
+from freezegun import freeze_time
 
 from custom_components.vacances_scolaires.api import (
     VacancesScolairesApiError,
@@ -86,6 +87,23 @@ async def test_fetch_records_builds_query_for_zone() -> None:
     await async_fetch_records(session, "zone", "Zone A", limit=1)
     assert session.kwargs["params"]["refine"] == "zones:Zone A"
     assert session.kwargs["params"]["limit"] == "1"
+
+
+async def test_fetch_records_maps_the_legacy_polynesia_zone_name() -> None:
+    session = ok({"results": [{}]})
+    await async_fetch_records(session, "zone", "Polynésie française")
+
+    assert session.kwargs["params"]["refine"] == "zones:Polynésie"
+
+
+@freeze_time("2026-01-01 02:00:00+00:00")
+async def test_fetch_records_uses_the_target_timezone_date() -> None:
+    session = ok({"results": [{}]})
+    await async_fetch_records(
+        session, "location", "Guadeloupe", timezone_name="America/Guadeloupe"
+    )
+
+    assert session.kwargs["params"]["where"] == "end_date>=date'2025-12-31'"
 
 
 async def test_fetch_records_value_cannot_inject_query_parameters() -> None:

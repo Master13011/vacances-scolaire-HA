@@ -9,7 +9,9 @@ Ils sont placés dans le dossier `tests/` et s'exécutent avec **pytest** et `py
 - Les dates des enregistrements de test sont calculées par rapport à « maintenant » (`make_record`), ou figées avec `freezegun` quand une date précise est nécessaire : les tests ne dépendent pas du calendrier réel.
 - Une fixture `autouse` (`conftest.py`) active le chargement de l'intégration personnalisée dans chaque test.
 - Helpers communs dans `tests/common.py` : `make_record`, `make_entry` (localisation Paris), `make_zone_entry` (zone).
-- Exécution automatique via GitHub Actions (`.github/workflows/tests.yml`).
+- Exécution automatique sur la dernière version stable de Python 3.14 via GitHub Actions (`.github/workflows/tests.yml`).
+- Home Assistant 2026.11+ nécessite Python 3.14.2+. Les workflows de lint et pre-commit bloquent sur toute erreur ; le workflow de release valide et attache l'archive HACS.
+- Le workflow `release-drafter.yml` prépare les notes de version à partir des PR et de leurs labels.
 
 ## Lancer les tests
 
@@ -25,7 +27,8 @@ pytest -q
 | Domaine | Ce qui est vérifié |
 |---|---|
 | Résultats | `async_fetch_records` renvoie la liste `results`. |
-| Requête localisation / zone | Paramètres `where`, `order_by`, `limit`, `refine` ; `refine = location:Paris` ou `zones:Zone A` ; tri `start_date ASC` ; limite par défaut 2 et limite personnalisable ; filtre `end_date>=date'…'`. |
+| Requête localisation / zone | Paramètres `where`, `order_by`, `limit`, `refine` ; `refine = location:Paris` ou `zones:Zone A` ; tri `start_date ASC` ; limite par défaut 2 et limite personnalisable ; filtre `end_date>=date'…'` calculé dans le fuseau de la ville/zone ciblée. |
+| Compatibilité des libellés | L'ancien libellé de zone `Polynésie française` est converti en `Polynésie`, nom utilisé par l'API. |
 | Sécurité | Une valeur malveillante (`Paris&where=1=1&limit=999`) reste confinée dans le paramètre `refine` et n'est jamais ajoutée à l'URL ; la vérification SSL n'est pas désactivée. |
 | Erreurs | Type de configuration inconnu → `VacancesScolairesError` ; aucun résultat, clé `results` absente ou HTTP 400 → `VacancesScolairesNoDataError` ; HTTP 500, erreur réseau, timeout ou JSON invalide → `VacancesScolairesApiError`. |
 | Distinction des erreurs | `NoDataError` et `ApiError` ne dérivent pas l'une de l'autre (le config flow les signale différemment). |
@@ -37,10 +40,10 @@ pytest -q
 | Domaine | Ce qui est vérifié |
 |---|---|
 | Localisation | La liste déroulante est alimentée par l'API ; création de l'entrée (titre, données, `unique_id = location_paris`) ; repli sur un champ texte libre (valeur nettoyée de ses espaces) si la liste est indisponible. |
-| Erreurs de saisie | Localisation introuvable → erreur `location_not_found` ; API indisponible pendant la validation → erreur `cannot_connect` ; le formulaire se rétablit et aboutit après une erreur. |
+| Erreurs de saisie | Localisation introuvable → erreur `location_not_found` ; cible connue mais sans calendrier à venir → erreur `no_upcoming_data` ; API indisponible → `cannot_connect` ; le formulaire se rétablit après une erreur. |
 | Doublons | Même localisation refusée (`already_configured`), y compris en ignorant la casse, les accents et les espaces (`"  PARIS "`). |
 | Validation | Intervalle hors plage (0, -1, 169) refusé ; localisation hors de la liste refusée. |
-| Zone | Liste alimentée par l'API ; création de l'entrée (`unique_id = zone_zone b`) ; repli sur la liste intégrée `ZONE_OPTIONS` si l'API est indisponible ; doublon refusé ; zone inconnue refusée ; intervalle hors plage refusé. |
+| Zone | Liste alimentée par l'API ; validation qu'un calendrier à venir existe avant création ; création de l'entrée (`unique_id = zone_zone b`) ; repli sur `ZONE_OPTIONS` si la liste API est indisponible ; doublon refusé ; zone inconnue refusée ; intervalle hors plage refusé. |
 | Étape initiale | Aucune option `verify_ssl` n'est proposée. |
 
 ### `test_options_flow.py` — options
@@ -89,7 +92,7 @@ pytest -q
 | Domaine | Ce qui est vérifié |
 |---|---|
 | Identité | `unique_id`, nom, `has_entity_name`, appareil. |
-| Événement courant | Résumé, début < fin, fuseau Europe/Paris ; aucun événement hors vacances ; fuseau propre aux territoires d'outre-mer (Guadeloupe, Réunion, Polynésie). |
+| Événement courant | Résumé, début < fin, fuseau Europe/Paris ; aucun événement hors vacances ; fuseau propre aux territoires d'outre-mer (Guadeloupe, Réunion, Polynésie), y compris pour une entrée par zone sans ville. |
 | Plage de dates | Événement renvoyé quand la plage est incluse dans les vacances, chevauche le début ou la fin, ou les contient ; liste vide en dehors ou hors vacances. |
 | Lecture seule | Création, modification et suppression d'événement lèvent `NotImplementedError`. |
 | Conversion | `convert_to_iso_format` sur des dates françaises. |
@@ -102,22 +105,18 @@ pytest -q
 | Identité | `unique_id` et noms historiques inchangés (localisation et zone) ; appareil et attribution communs. |
 | Capteur principal | État et attributs exacts ; capteurs vides si les données sont `None` ou `{}`. |
 | Aujourd'hui / Demain | Pendant les vacances, à la veille du dernier jour, la veille du premier jour, avant et après la période ; suivent les nouvelles données du coordinateur ; `None` si les dates sont inutilisables. |
-| Mise à jour de minuit | Un rafraîchissement est programmé chaque jour à 00:00:05 ; il réécrit l'état du capteur. |
+| Mise à jour quotidienne | Un rafraîchissement est programmé à 23:30:05 dans le fuseau horaire de la ville/zone (y compris outre-mer) ; il réécrit l'état du capteur. |
 
-### `test_sensor_day_transitions.py` — bascule des capteurs Aujourd'hui / Demain
+### `test_sensor_day_transitions.py` et `test_sensor_midnight.py` — bascule quotidienne
 
-Le temps est figé (`freezegun`) autour des bornes des vacances (du 8 novembre 00:00 au 14 novembre 22:00 2026).
+Le temps est figé (`freezegun`) autour des bornes des vacances et de la bascule à 23:30:05, heure de Paris.
 
 | Domaine | Ce qui est vérifié |
 |---|---|
-| Demain, début des vacances | `Pas en vacances` à J-2 ; `En vacances` dès que « demain » atteint le début (bascule exacte à J-1 00:00:00) et pendant toute la journée de la veille. |
-| Demain, fin des vacances | `En vacances` tant que « demain » reste dans la période (jusqu'à l'instant exact de fin) ; `Pas en vacances` quand les vacances sont terminées demain. |
-| Aujourd'hui, début des vacances | `Pas en vacances` à 23:59:59 la veille ; `En vacances` dès 00:00:00 le jour de début. |
-| Aujourd'hui, fin des vacances | `En vacances` jusqu'à l'instant exact de fin ; `Pas en vacances` une seconde plus tard et le lendemain. |
-| Cycle complet | Les deux capteurs ensemble : (Pas, Pas) → (Pas, En) la veille → (En, En) le jour J → (En, Pas) le dernier jour → (Pas, Pas) après. |
-| Dates relatives | Même scénario avec des vacances construites à partir de la date courante (indépendant du calendrier). |
-| Minuit | Une même instance change de valeur après minuit ; le rafraîchissement de 00:00:05 réécrit l'état ; bascule aussi à la fin des vacances. |
-| Prochaines vacances | Quand le coordinateur fournit la période suivante (ex. Noël), les deux capteurs suivent. |
+| Aujourd'hui / Demain | Vérifie leurs états juste avant et après 23:30:05, y compris au début, à la fin et pendant la période. |
+| Persistance de l'état | Un test de bout en bout démarre l'intégration, déclenche le rappel planifié, puis vérifie les états réellement écrits dans Home Assistant. |
+| Fuseau cible | L'échéance est calculée dans le fuseau de la ville ou du territoire sélectionné, pas dans celui du serveur Home Assistant. |
+| Dates relatives et nouvelles données | Les dates relatives sont indépendantes du calendrier ; les capteurs suivent la nouvelle période transmise par le coordinateur. |
 
 ### `test_util.py` — utilitaires
 

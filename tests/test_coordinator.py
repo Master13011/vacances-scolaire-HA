@@ -97,6 +97,7 @@ def test_traduire_mois_leaves_other_text_untouched():
         ("Martinique", "America/Martinique"),
         ("Mayotte", "Indian/Mayotte"),
         ("Nouvelle Calédonie", "Pacific/Noumea"),
+        ("Polynésie", "Pacific/Tahiti"),
         ("Polynésie française", "Pacific/Tahiti"),
         ("Réunion", "Indian/Reunion"),
         ("Saint Pierre et Miquelon", "America/Miquelon"),

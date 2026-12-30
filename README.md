@@ -15,7 +15,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 - 🏖️ **« En vacances » ou « Au travail » en un coup d'œil** : un capteur principal pour votre ville ou votre zone, avec `en_vacances` en attribut.
 - 📆 **Aujourd'hui / Demain** : deux capteurs prêts à l'emploi pour vos automatisations (« En vacances » / « Pas en vacances »).
 - 🔘 **Capteur binaire « En vacances »** : `on` pendant les vacances, `off` sinon, plus simple à utiliser dans une automatisation qu'un texte.
-- 🃏 **Une carte dédiée**, qui s'adapte à sa taille, avec réglages et éditeur visuel.
+- 🃏 **Une carte dédiée**, qui s'adapte à sa taille, avec réglages, éditeur visuel et dates calculées dans le fuseau de la ville/zone.
 - 🖼️ **Une image par période** (Toussaint, Noël, Hiver, Printemps, Été) sur le capteur principal, et une image d'école hors vacances.
 - 🩺 **Diagnostics** téléchargeables depuis l'interface, pratiques pour signaler un bug.
 - ⏳ **Compte à rebours** : un capteur « Jours avant prochaines vacances » et un attribut `duration_days` avec le nombre de jours restants.
@@ -39,7 +39,7 @@ Forum : https://forum.hacf.fr/t/integration-vacances-scolaires/58499
 
 ## Installation
 
-> Nécessite Home Assistant **2026.11** ou plus récent.
+> Nécessite Home Assistant **2026.11** ou plus récent (Python **3.14.2+**).
 
 L'intégration est disponible dans HACS (Home Assistant Community Store).
 

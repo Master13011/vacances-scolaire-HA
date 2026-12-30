@@ -1,35 +1,98 @@
-name: "Release"
+name: Release
 
 on:
   release:
-    types:
-      - "published"
+    types: [published]
+  workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   release:
-    name: "Release"
-    runs-on: "ubuntu-latest"
+    name: Build and attach HACS archive
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: "Checkout the repository"
-        uses: "actions/checkout@v7"
-
-      - name: "Adjust version number"
-        shell: "bash"
-        run: |
-          yq -i -o json '.version="${{ github.event.release.tag_name }}"' \
-            "${{ github.workspace }}/custom_components/vacances_scolaires/manifest.json"
-
-      - name: "ZIP the integration directory"
-        shell: "bash"
-        run: |
-          cd "${{ github.workspace }}/custom_components/vacances_scolaires"
-          zip vacances_scolaires.zip -r ./
-
-      - name: "Upload the ZIP file to the release"
-        uses: softprops/action-gh-release@v3.1.1
+      - name: Checkout the released revision
+        uses: actions/checkout@v7
         with:
-          files: ${{ github.workspace }}/custom_components/vacances_scolaires/vacances_scolaires.zip
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+          persist-credentials: false
+
+      - name: Build and validate integration archive
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          source = Path("custom_components/vacances_scolaires")
+          manifest_path = source / "manifest.json"
+          if not manifest_path.is_file():
+              raise SystemExit("Missing integration manifest.json")
+
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if manifest.get("domain") != "vacances_scolaires":
+              raise SystemExit("Unexpected integration domain")
+
+          tag = os.environ["RELEASE_TAG"]
+          if tag:
+              version = tag.removeprefix("v")
+              if not version:
+                  raise SystemExit("Empty release version")
+              manifest["version"] = version
+
+          required = {"manifest.json", "__init__.py", "config_flow.py"}
+          files = sorted(
+              path for path in source.rglob("*")
+              if path.is_file()
+              and "__pycache__" not in path.parts
+              and path.suffix not in {".pyc", ".pyo"}
+          )
+          names = {path.relative_to(source).as_posix() for path in files}
+          missing = required - names
+          if missing:
+              raise SystemExit(f"Missing required files: {sorted(missing)}")
+
+          output = Path(os.environ["RUNNER_TEMP"]) / "vacances_scolaires.zip"
+          with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+              for path in files:
+                  relative = path.relative_to(source).as_posix()
+                  data = (
+                      json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+                  ).encode("utf-8") if relative == "manifest.json" else path.read_bytes()
+                  archive.writestr(relative, data)
+
+          with ZipFile(output) as archive:
+              if archive.testzip() is not None:
+                  raise SystemExit("ZIP integrity check failed")
+              if set(archive.namelist()) != names:
+                  raise SystemExit("ZIP contents differ from source files")
+              bundled = json.loads(archive.read("manifest.json"))
+              if tag and bundled["version"] != tag.removeprefix("v"):
+                  raise SystemExit("Bundled manifest version does not match release tag")
+
+          print(f"Validated {output}: {len(files)} files, version {manifest['version']}")
+          PY
+
+      - name: Preserve archive as workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: vacances-scolaires
+          path: ${{ runner.temp }}/vacances_scolaires.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach archive to GitHub release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/vacances_scolaires.zip" --clobber
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'vacances_scolaires.zip'

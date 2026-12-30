@@ -53,6 +53,7 @@ def get_timezone(location: str) -> str:
         "Martinique": "America/Martinique",
         "Mayotte": "Indian/Mayotte",
         "Nouvelle Calédonie": "Pacific/Noumea",
+        "Polynésie": "Pacific/Tahiti",
         "Polynésie française": "Pacific/Tahiti",
         "Réunion": "Indian/Reunion",
         "Saint Pierre et Miquelon": "America/Miquelon",
@@ -223,7 +224,10 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         try:
             results = await async_fetch_records(
-                async_get_clientsession(self.hass), config_type, value or ""
+                async_get_clientsession(self.hass),
+                config_type,
+                value or "",
+                timezone_name=get_timezone(value or ""),
             )
         except VacancesScolairesError as err:
             raise UpdateFailed(str(err)) from err

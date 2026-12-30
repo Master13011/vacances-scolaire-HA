@@ -58,7 +58,7 @@ ZONE_OPTIONS = [
     "Martinique",
     "Mayotte",
     "Nouvelle Calédonie",
-    "Polynésie française",
+    "Polynésie",
     "Réunion",
     "Saint Pierre et Miquelon",
     "Wallis et Futuna",
