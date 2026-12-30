@@ -41,6 +41,7 @@ from .const import (
     DOMAIN,
     ZONE_OPTIONS,
 )
+from .coordinator import get_timezone
 from .options_flow import VacancesScolairesOptionsFlowHandler
 from .util import UPDATE_INTERVAL_VALIDATOR, normalize_text
 
@@ -127,7 +128,11 @@ class VacancesScolairesConfigFlow(ConfigFlow, domain=DOMAIN):  # pylint: disable
             try:
                 # Always checked, even with the dropdown (cheap and safe)
                 await async_fetch_records(
-                    session, CONFIG_TYPE_LOCATION, location, limit=1
+                    session,
+                    CONFIG_TYPE_LOCATION,
+                    location,
+                    limit=1,
+                    timezone_name=get_timezone(location),
                 )
             except VacancesScolairesNoDataError:
                 errors[CONF_LOCATION] = "location_not_found"

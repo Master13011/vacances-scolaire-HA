@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ATTRIBUTION,
@@ -23,7 +26,21 @@ from .const import (
 from .coordinator import (
     VacancesScolairesConfigEntry,
     VacancesScolairesDataUpdateCoordinator,
+    get_data_timezone,
 )
+
+
+def next_daily_refresh(now: datetime, timezone: ZoneInfo) -> datetime:
+    """Return the next 23:30:05 refresh instant in UTC."""
+    local_now = now.astimezone(timezone)
+    refresh = datetime.combine(
+        local_now.date(),
+        time(DAYS_SENSOR_HOUR, DAYS_SENSOR_MINUTE, DAYS_SENSOR_SECOND),
+        tzinfo=timezone,
+    )
+    if refresh <= local_now:
+        refresh += timedelta(days=1)
+    return refresh.astimezone(UTC)
 
 
 def get_entry_target(entry: VacancesScolairesConfigEntry) -> tuple[str, str]:
@@ -78,6 +95,13 @@ class VacancesScolairesEntity(
 class VacancesScolairesDailyRefreshEntity(VacancesScolairesEntity):
     """Entity whose state is rewritten every day at 23:30:05."""
 
+    def __init__(
+        self, coordinator: VacancesScolairesDataUpdateCoordinator, unique_id: str
+    ) -> None:
+        """Initialize the entity and its daily refresh handle."""
+        super().__init__(coordinator, unique_id)
+        self._daily_refresh_unsub: Callable[[], None] | None = None
+
     async def async_added_to_hass(self) -> None:
         """Register the daily update callback (23:30:05).
 
@@ -86,16 +110,24 @@ class VacancesScolairesDailyRefreshEntity(VacancesScolairesEntity):
         None
         """
         await super().async_added_to_hass()
+        self.async_on_remove(self._cancel_daily_refresh)
+        self._schedule_daily_update()
 
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass,
-                self._handle_daily_update,
-                hour=DAYS_SENSOR_HOUR,
-                minute=DAYS_SENSOR_MINUTE,
-                second=DAYS_SENSOR_SECOND,
-            )
+    def _schedule_daily_update(self) -> None:
+        self._cancel_daily_refresh()
+        self._daily_refresh_unsub = async_track_point_in_utc_time(
+            self.hass,
+            self._handle_daily_update,
+            next_daily_refresh(
+                dt_util.utcnow(),
+                ZoneInfo(get_data_timezone(self.coordinator.data or {})),
+            ),
         )
+
+    def _cancel_daily_refresh(self) -> None:
+        if self._daily_refresh_unsub is not None:
+            self._daily_refresh_unsub()
+            self._daily_refresh_unsub = None
 
     @callback
     def _handle_daily_update(self, now: datetime) -> None:  # pylint: disable=unused-argument
@@ -110,3 +142,4 @@ class VacancesScolairesDailyRefreshEntity(VacancesScolairesEntity):
         None
         """
         self.async_write_ha_state()
+        self._schedule_daily_update()

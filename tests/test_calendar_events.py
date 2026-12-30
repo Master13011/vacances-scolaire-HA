@@ -52,6 +52,19 @@ def test_calendar_convert_to_iso_format():
     )
 
 
+@pytest.mark.parametrize(
+    "date_str",
+    [
+        "17 inconnue 2025 à 22:00:00 UTC",
+        "32 octobre 2025 à 22:00:00 UTC",
+        "17 octobre 2025 22:00:00 UTC",
+        "17 octobre 2025 à 22:00:00 UTC extra",
+    ],
+)
+def test_calendar_convert_to_iso_format_rejects_invalid_dates(date_str):
+    assert convert_to_iso_format(date_str) == ""
+
+
 # --- identity ----------------------------------------------------------------
 
 
@@ -99,6 +112,14 @@ def test_event_uses_the_timezone_of_overseas_locations(location, timezone):
     assert event is not None
     assert event.start.tzinfo == ZoneInfo(timezone)
     assert event.end.tzinfo == ZoneInfo(timezone)
+
+
+def test_event_uses_the_timezone_of_an_overseas_zone_without_a_location():
+    event = _calendar(location=None, zone="Guadeloupe").event
+
+    assert event is not None
+    assert event.start.tzinfo == ZoneInfo("America/Guadeloupe")
+    assert event.end.tzinfo == ZoneInfo("America/Guadeloupe")
 
 
 # --- events in a time frame --------------------------------------------------

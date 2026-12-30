@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .coordinator import (
     VacancesScolairesConfigEntry,
     VacancesScolairesDataUpdateCoordinator,
-    get_timezone,
+    get_data_timezone,
 )
 from .entity import VacancesScolairesEntity, get_entry_target
 from .util import convert_to_iso_format
@@ -54,12 +54,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
             end_date_str = self.coordinator.data["end_date"]
-            location = self.coordinator.data[
-                "location"
-            ]  # Localisation pour déterminer le fuseau horaire
-
-            # Récupérer le fuseau horaire correspondant à la localisation
-            timezone = get_timezone(location)  # Utiliser le fuseau horaire dynamique
+            timezone = get_data_timezone(self.coordinator.data)
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
             start_date = (
@@ -99,12 +94,7 @@ class VacancesScolairesCalendar(VacancesScolairesEntity, CalendarEntity):
         if self.coordinator.data:
             start_date_str = self.coordinator.data["start_date"]
             end_date_str = self.coordinator.data["end_date"]
-            location = self.coordinator.data[
-                "location"
-            ]  # Localisation pour déterminer le fuseau horaire
-
-            # Récupérer le fuseau horaire correspondant à la localisation
-            timezone = get_timezone(location)  # Utiliser le fuseau horaire dynamique
+            timezone = get_data_timezone(self.coordinator.data)
 
             # Convertir les dates en datetime et appliquer le fuseau horaire
             event_start = (

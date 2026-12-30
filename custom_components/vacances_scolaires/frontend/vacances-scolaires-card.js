@@ -20,6 +20,25 @@ const DEFAULTS = {
 
 const IMAGES_URL = "/vacances_scolaires/images";
 
+const TIMEZONES = {
+  Guadeloupe: "America/Guadeloupe",
+  Guyane: "America/Cayenne",
+  Martinique: "America/Martinique",
+  Mayotte: "Indian/Mayotte",
+  "Nouvelle Calédonie": "Pacific/Noumea",
+  "Polynésie française": "Pacific/Tahiti",
+  Réunion: "Indian/Reunion",
+  "Saint Pierre et Miquelon": "America/Miquelon",
+  "Wallis et Futuna": "Pacific/Wallis",
+};
+
+function dataTimezone(attributes) {
+  const locationTimezone = TIMEZONES[attributes.location] || "Europe/Paris";
+  return locationTimezone === "Europe/Paris"
+    ? TIMEZONES[attributes.zone] || "Europe/Paris"
+    : locationTimezone;
+}
+
 // Couleur de repli (image absente) et du badge, par période
 const ACCENTS = {
   toussaint: "#d9772b",
@@ -202,7 +221,7 @@ class VacancesScolairesCard extends HTMLElement {
     }
 
     const a = stateObj.attributes;
-    const tz = hass.config?.time_zone || "Europe/Paris";
+    const tz = dataTimezone(a);
     const start = readDate(a.start_datetime, a.start_date);
     const end = readDate(a.end_datetime, a.end_date);
     const todayN = today(tz);

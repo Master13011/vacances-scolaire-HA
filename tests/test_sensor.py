@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 
 from custom_components.vacances_scolaires.const import ATTRIBUTION, DOMAIN
-from custom_components.vacances_scolaires.entity import get_entry_target
+from custom_components.vacances_scolaires.entity import (
+    get_entry_target,
+    next_daily_refresh,
+)
 from custom_components.vacances_scolaires.sensor import (
     VacancesScolairesAujourdHuiSensor,
     VacancesScolairesDemainSensor,
@@ -237,23 +242,33 @@ async def test_day_sensors_register_a_refresh_at_23_30_05(
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.entity.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_point_in_utc_time"
     ) as track:
         await sensor.async_added_to_hass()
 
     track.assert_called_once()
     assert track.call_args.args[0] is hass
-    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
     assert track.call_args.args[1] == sensor._handle_midnight_update
+    assert (
+        track.call_args.args[2]
+        .astimezone(ZoneInfo("Europe/Paris"))
+        .time()
+        .isoformat()
+        == "23:30:05"
+    )
 
 
 async def test_midnight_refresh_rewrites_the_state() -> None:
     sensor = VacancesScolairesDemainSensor(_coordinator(make_entry(), DATA))
 
-    with patch.object(sensor, "async_write_ha_state") as write:
+    with (
+        patch.object(sensor, "async_write_ha_state") as write,
+        patch.object(sensor, "_schedule_daily_update") as schedule,
+    ):
         sensor._handle_midnight_update(MagicMock())
 
     write.assert_called_once()
+    schedule.assert_called_once()
 
 
 # --- duration_days (jours restants depuis le jour testé) --------------------------
@@ -405,12 +420,18 @@ async def test_days_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.entity.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_point_in_utc_time"
     ) as track:
         await sensor.async_added_to_hass()
 
     track.assert_called_once()
-    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
+    assert (
+        track.call_args.args[2]
+        .astimezone(ZoneInfo("Europe/Paris"))
+        .time()
+        .isoformat()
+        == "23:30:05"
+    )
 
 
 def test_days_sensor_attributes():
@@ -499,9 +520,22 @@ async def test_main_sensor_refreshes_at_23_30_05(hass: HomeAssistant) -> None:
     sensor.hass = hass
 
     with patch(
-        "custom_components.vacances_scolaires.entity.async_track_time_change"
+        "custom_components.vacances_scolaires.entity.async_track_point_in_utc_time"
     ) as track:
         await sensor.async_added_to_hass()
 
     track.assert_called_once()
-    assert track.call_args.kwargs == {"hour": 23, "minute": 30, "second": 5}
+    assert (
+        track.call_args.args[2]
+        .astimezone(ZoneInfo("Europe/Paris"))
+        .time()
+        .isoformat()
+        == "23:30:05"
+    )
+
+
+def test_next_daily_refresh_uses_the_target_timezone() -> None:
+    now = datetime.fromisoformat("2026-01-01T04:00:00+00:00")
+    assert next_daily_refresh(
+        now, ZoneInfo("America/Guadeloupe")
+    ) == datetime.fromisoformat("2026-01-02T03:30:05+00:00")

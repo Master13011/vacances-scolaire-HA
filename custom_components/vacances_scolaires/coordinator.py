@@ -223,7 +223,10 @@ class VacancesScolairesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         try:
             results = await async_fetch_records(
-                async_get_clientsession(self.hass), config_type, value or ""
+                async_get_clientsession(self.hass),
+                config_type,
+                value or "",
+                timezone_name=get_timezone(value or ""),
             )
         except VacancesScolairesError as err:
             raise UpdateFailed(str(err)) from err

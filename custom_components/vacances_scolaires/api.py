@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
+from datetime import date, datetime
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import aiohttp
 
@@ -159,6 +160,7 @@ async def async_fetch_records(
     value: str,
     *,
     limit: int = 2,
+    timezone_name: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return the next school holidays records for a location or a zone.
 
@@ -172,6 +174,7 @@ async def async_fetch_records(
     config_type : str
     value : str
     limit : int, optional, default 2
+    timezone_name : str | None, optional
 
     Returns
     -------
@@ -188,8 +191,11 @@ async def async_fetch_records(
     if field is None:
         raise VacancesScolairesError(f"Invalid configuration type: {config_type}")
 
+    today = (
+        datetime.now(ZoneInfo(timezone_name)).date() if timezone_name else date.today()
+    )
     params = {
-        "where": f"end_date>=date'{date.today().isoformat()}'",
+        "where": f"end_date>=date'{today.isoformat()}'",
         "order_by": "start_date ASC",
         "limit": str(limit),
         "refine": f"{field}:{value}",

@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - "main"
+      - "master"
   pull_request:
     branches:
       - "main"
+      - "master"
 
 jobs:
   ruff:
@@ -26,10 +28,10 @@ jobs:
           run: python3 -m pip install -r requirements.txt types-pytz
 
         - name: "Lint Format"
-          run: python3 -m ruff format --check --exclude tests . || true
+          run: python3 -m ruff format --check --exclude tests .
 
         - name: "Ruff Lint"
-          run: python3 -m ruff check --exclude tests . || true
+          run: python3 -m ruff check --exclude tests .
 
         - name: "Ruff Docstrings"
           run: |
@@ -37,11 +39,10 @@ jobs:
               --select D \
               --config "lint.pydocstyle.convention = 'numpy'" \
               --exclude tests \
-              . || true
+              .
 
         - name: "Run Mypy"
-          run: |
-            mypy --explicit-package-bases . || echo "Mypy finished with errors but continuing"
+          run: mypy --explicit-package-bases .
 
         - name: "Pylint"
-          run: pylint custom_components || true
+          run: pylint custom_components
